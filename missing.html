@@ -1,0 +1,117 @@
+                                <option value="materials">Material Submittal / Approval Notice</option>
+                                <option value="mom">Minutes of Meeting (MoM) Distribution</option>
+                                <option value="bulletins">Project Bulletin / Site Instruction Notice</option>
+                                <option value="noc-tracker">NOC / Permit Status Tracking Update</option>
+                                <option value="subcontractors">Subcontractor Assignment / Mobilization</option>
+                                <option value="vendor-management">Vendor Approval / Manufacturer Assignment</option>
+                                <option value="long-lead-items">Long Lead Item Procurement Status</option>
+                                <option value="tools">Resource / Tool Allocation Update</option>
+                                <option value="photos">Site Progress Photos Submission</option>
+                                <option value="documents">Project Document Transmittal</option>
+                                <option value="uploads">Manual File Upload Notification</option>
+                                <option value="forms">Standard Project Form Submission</option>
+                                <option value="letter-management">Formal Communication Notice</option>
+                                <option value="snags">Snag List / Rectification Request</option>
+                                <option value="payments">Payment Request / Certificate Notice</option>
+                                <option value="inventory">Inventory & Warranty Record Update</option>
+                                <option value="budget">Budget Burnout / Cost Analysis Report</option>
+                                <option value="calendar">Project Calendar / Holiday Schedule Update</option>
+                            </select>
+                        </div>
+                        
+                        <div class="stakeholders-container">
+                            <label>Quick Recipients (Stakeholders)</label>
+                            <div id="stakeholder-tags-container" style="margin-top: 5px;">
+                                <!-- Tags will be dynamically inserted here -->
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label id="recipient-label">To (Emails, comma separated)</label>
+                            <input type="text" id="letter-to" placeholder="client@example.com, pm@example.com">
+                        </div>
+                        <div class="input-group" id="subject-group">
+                            <label>Subject</label>
+                            <input type="text" id="letter-subject" placeholder="Letter Subject">
+                        </div>
+                        
+                        <div class="asset-links-container">
+                            <details style="background: #f9f9f9; padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-top: 10px; margin-bottom: 10px;">
+                                <summary style="cursor: pointer; font-weight: bold; padding: 5px; user-select: none;">Reference Project Data (Click to Expand)</summary>
+                                <p class="small-text" style="margin-top: 10px; margin-left: 5px;">Select individual items to include as links/references in your message.</p>
+                                
+                                <div class="asset-selection-blocks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-top: 15px; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #eee;">
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">📋 RFI, Materials & BOQ</h6>
+                                        <div id="rfi-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="materials-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="boq-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">🕒 Status, Schedule & NOC</h6>
+                                        <div id="status-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="schedule-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="noc-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">📝 MoM, Snags & Forms</h6>
+                                        <div id="mom-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="snags-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="forms-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">👷 Subs, Vendors & Procurement</h6>
+                                        <div id="subs-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="vendor-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="procurement-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">💰 Payments, Budget & Inventory</h6>
+                                        <div id="payments-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="budget-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="inventory-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                    <div class="asset-group">
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">🖼️ Photos & Documents</h6>
+                                        <div id="photos-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
+                                        <div id="docs-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Message Body</label>
+                            <div class="formatting-toolbar" style="background:#eee; padding:5px; border-radius:5px 5px 0 0; border:1px solid #ddd; border-bottom:none; display:flex; gap:5px;">
+                                <button type="button" class="tool-btn small-button" onclick="formatDoc('bold')" title="Bold"><strong>B</strong></button>
+                                <button type="button" class="tool-btn small-button" onclick="formatDoc('italic')" title="Italic"><em>I</em></button>
+                                <button type="button" class="tool-btn small-button" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
+                                <button type="button" class="tool-btn small-button" onclick="formatDoc('insertUnorderedList')" title="Bullet List">• List</button>
+                                <button type="button" class="tool-btn small-button" onclick="formatDoc('insertOrderedList')" title="Numbered List">1. List</button>
+                            </div>
+                            <div id="letter-body-editable" contenteditable="true" style="min-height: 200px; background:#fff; border:1px solid #ddd; padding:10px; border-radius:0 0 5px 5px; overflow-y:auto;"></div>
+                            <textarea id="letter-body" style="display:none;"></textarea>
+                        </div>
+                        
+                        <div class="form-buttons-container">
+                            <button id="send-communication-btn" class="primary-button" style="display:none;">Send Communication</button>
+                            <button id="share-outlook-btn" class="primary-button">Draft in Outlook</button>
+                            <button id="download-letter-pdf-btn" class="secondary-button" data-tab="letter-management">Generate PDF</button>
+                            <button id="cancel-letter-btn" class="secondary-button">Cancel</button>
+                        </div>
+                    </div>
+                    <div id="letter-log-container">
+                        <h5>Communication Log</h5>
+                        <table class="mom-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Subject</th>
+                                    <th>Recipient</th>
+                                    <th>Method</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="letter-log-body"></tbody>
+                        </table>
+                    </div>

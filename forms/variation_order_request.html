@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 0; padding: 20px; line-height: 1.4; }
+    .document-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1e6f5c; padding-bottom: 15px; margin-bottom: 20px; }
+    .logo-container { width: 180px; height: 60px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #999; border: 1px dashed #ccc; }
+    .project-info { text-align: right; font-size: 11px; }
+    .document-title { text-align: center; background: #1e6f5c; color: #fff; padding: 10px; margin: 20px 0; font-size: 18px; font-weight: bold; border-radius: 4px; letter-spacing: 1px; }
+    
+    .form-section { border: 1px solid #ddd; margin-bottom: 15px; border-radius: 4px; overflow: hidden; }
+    .section-header { background: #f8fafc; padding: 8px 12px; border-bottom: 1px solid #ddd; font-weight: bold; color: #1e6f5c; font-size: 12px; text-transform: uppercase; }
+    .section-body { padding: 12px; }
+    
+    .info-grid { display: grid; grid-template-columns: 140px 1fr 140px 1fr; gap: 10px; font-size: 11px; }
+    .info-label { font-weight: bold; color: #666; }
+    .info-value { border-bottom: 1px solid #eee; padding-bottom: 2px; min-height: 15px; }
+    
+    .discipline-row { display: flex; gap: 15px; margin-top: 5px; flex-wrap: wrap; }
+    .checkbox-item { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+    
+    .description-box { min-height: 50px; font-size: 12px; white-space: pre-wrap; }
+    .approval-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 30px; }
+    .approval-box { border: 1px solid #eee; padding: 10px; text-align: center; }
+    .signature-line { margin-top: 40px; border-top: 1px solid #333; padding-top: 5px; font-weight: bold; font-size: 11px; }
+</style>
+</head>
+<body>
+    <div class="document-header">
+        <div class="logo-container">URBAN AXIS PROJECTS</div>
+        <div class="project-info">
+            <strong>Project:</strong> <span class="project-field">[Project Description]</span><br>
+            <strong>Job Number:</strong> <span class="job-no-field">[Job No]</span><br>
+            <strong>Ref:</strong> <span class="ref-field">VOR/001</span>
+        </div>
+    </div>
+
+    <div class="document-title">VARIATION ORDER REQUEST (VOR)</div>
+
+    <div class="form-section">
+        <div class="section-header">1. General Information</div>
+        <div class="section-body">
+            <div class="info-grid">
+                <div class="info-label">Date of Request:</div> <div class="info-value date-field">[Date]</div>
+                <div class="info-label">Requested By:</div> <div class="info-value requested-by-field">[Name]</div>
+                <div class="info-label">Area / Location:</div> <div class="info-value area-field">[Area]</div>
+                <div class="info-label">Drawing Ref:</div> <div class="info-value drawing-ref-field">[Ref]</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-header">2. Subject & Description</div>
+        <div class="section-body">
+            <div class="description-box subject-field" style="font-weight:bold; margin-bottom:10px;">[Subject]</div>
+            <div class="description-box details-field">[Details]</div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-header">3. Discipline</div>
+        <div class="section-body">
+            <div class="discipline-row">
+                <div class="checkbox-item"><input type="checkbox" id="disc-civil"> Civil / Structural</div>
+                <div class="checkbox-item"><input type="checkbox" id="disc-arch"> Architectural</div>
+                <div class="checkbox-item"><input type="checkbox" id="disc-mech"> Mechanical</div>
+                <div class="checkbox-item"><input type="checkbox" id="disc-elec"> Electrical</div>
+                <div class="checkbox-item"><input type="checkbox" id="disc-other"> Others</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-header">4. Reason for Variation & Impact</div>
+        <div class="section-body">
+            <div class="description-box reason-field">[Reason]</div>
+            <div style="margin-top: 15px; display: flex; gap: 40px; font-size: 12px; border-top: 1px dashed #eee; padding-top: 10px;">
+                <strong>Impact Type:</strong>
+                <div class="checkbox-item"><input type="radio" name="impact" id="impact-time"> Time</div>
+                <div class="checkbox-item"><input type="radio" name="impact" id="impact-cost"> Cost</div>
+                <div class="checkbox-item"><input type="radio" name="impact" id="impact-na"> N/A</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-header">5. Engineer's Response & Status</div>
+        <div class="section-body">
+            <div style="min-height: 80px; border: 1px dashed #ddd; padding: 10px; color: #666; font-size: 12px;" class="comment-field">[Consultant Comments]</div>
+            <div style="margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 11px;">
+                <strong>Decision:</strong>
+                <div class="checkbox-item"><input type="radio" name="status" id="status-approved"> Approved</div>
+                <div class="checkbox-item"><input type="radio" name="status" id="status-noted"> Approved as Noted</div>
+                <div class="checkbox-item"><input type="radio" name="status" id="status-resubmit"> Re-submit</div>
+                <div class="checkbox-item"><input type="radio" name="status" id="status-rejected"> Rejected</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="approval-grid">
+        <div class="approval-box">
+            <div style="font-size: 10px; color: #666; margin-bottom: 30px;">CONTRACTOR</div>
+            <div class="signature-line">Authorized Signatory</div>
+        </div>
+        <div class="approval-box">
+            <div style="font-size: 10px; color: #666; margin-bottom: 30px;">CONSULTANT</div>
+            <div class="signature-line">Authorized Signatory</div>
+        </div>
+        <div class="approval-box">
+            <div style="font-size: 10px; color: #666; margin-bottom: 30px;">CLIENT / OWNER</div>
+            <div class="signature-line">Authorized Signatory</div>
+        </div>
+    </div>
+
+    <div style="margin-top: 30px; font-size: 9px; color: #999; text-align: center;">
+        This document is electronically generated by the Site Index Integrated Dashboard.
+    </div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #333; margin: 0; padding: 20px; line-height: 1.4; }
+    .document-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1e6f5c; padding-bottom: 15px; margin-bottom: 20px; }
+    .logo-container { width: 220px; height: 60px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #999; border: 1px dashed #ccc; }
+    .project-info { text-align: right; font-size: 11px; }
+    .document-title { text-align: center; background: #1e6f5c; color: #fff; padding: 10px; margin: 20px 0; font-size: 18px; font-weight: bold; border-radius: 4px; letter-spacing: 1px; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+    th { background: #f8fafc; color: #1e6f5c; text-align: left; padding: 12px 10px; border: 1px solid #ddd; text-transform: uppercase; font-size: 10px; }
+    td { padding: 10px; border: 1px solid #ddd; vertical-align: top; }
+    .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+    .status-linked { background: #e8f5e9; color: #2e7d32; }
+    .status-pending { background: #fff3e0; color: #ef6c00; }
+    
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px; }
+    .summary-card { border: 1px solid #ddd; padding: 15px; border-radius: 6px; text-align: center; }
+    .summary-val { font-size: 20px; font-weight: bold; color: #1e6f5c; }
+    .summary-label { font-size: 10px; color: #666; text-transform: uppercase; margin-top: 5px; }
+</style>
+</head>
+<body>
+    <div class="document-header">
+        <div class="logo-container">URBAN AXIS PROJECTS</div>
+        <div class="project-info">
+            <strong>Project:</strong> <span class="project-field">[Project Name]</span><br>
+            <strong>Job Number:</strong> <span class="job-no-field">[Job No]</span><br>
+            <strong>System:</strong> CBS-WBS Integrated Logic v2.0
+        </div>
+    </div>
+
+    <div class="document-title">CBS-WBS INTEGRATION LOG (UNIFORMAT)</div>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-val" id="total-boq">[Count]</div>
+            <div class="summary-label">Total BOQ Items (CBS)</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-val" id="total-tasks">[Count]</div>
+            <div class="summary-label">Standard Tasks (WBS)</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-val" id="linked-count">[Count]</div>
+            <div class="summary-label">Successful Links</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-val" id="coverage-pct">[Pct]%</div>
+            <div class="summary-label">Integration Coverage</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 15%;">UniFormat Code</th>
+                <th style="width: 35%;">Classification / Item Name</th>
+                <th style="width: 40%;">Mapped WBS Activities</th>
+                <th style="width: 10%;">Status</th>
+            </tr>
+        </thead>
+        <tbody id="integration-log-body">
+            <!-- Populated by JS -->
+            <tr>
+                <td colspan="4" style="text-align:center; padding: 40px; color: #999;">Generating integration report data...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px; display: flex; justify-content: space-between; align-items: flex-end;">
+        <div style="font-size: 10px; color: #999;">
+            <strong>Verification Hash:</strong> <span id="verify-hash">[Digital Signature]</span><br>
+            This report confirms the synchronization between site activities and financial structures.
+        </div>
+        <div id="report-qr-code" style="width: 80px; height: 80px; background: #f9f9f9; border: 1px solid #eee;"></div>
+    </div>
+</body>
+</html>
