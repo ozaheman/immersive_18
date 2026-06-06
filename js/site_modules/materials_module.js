@@ -1,36 +1,58 @@
-import { uniformatData } from '../project_tabs/cbs_wbs_integration.js';
-
 // --- START OF FILE materials_module.js ---
 
+import { uniformatData } from '../uniformat_database.js';
+import { UniFormatDropdownUtil } from './uniformat_dropdown_util.js';
+
 export const MaterialsModule = {
+    tempFiles: [],
+    domElements: {}, // Will store references to the static modal elements
+    context: null, // Store AppContext globally within the module
+
     init: (domElements, context) => {
+        MaterialsModule.domElements = domElements.modalElements; // Use modalElements for the static modal
+        MaterialsModule.context = context; // Store context
+
         if (domElements.newBtn) {
-            domElements.newBtn.addEventListener('click', () => MaterialsModule.handleCreate(context, domElements));
+            domElements.newBtn.addEventListener('click', () => MaterialsModule.openModal(null, context, 'new'));
         }
 
         const container = document.getElementById('material-approval-list');
         if (container) {
             container.addEventListener('click', (e) => {
                 const approvalBtn = e.target.closest('.approval-action-btn');
+                const logHeader = e.target.closest('.log-header');
                 const archiveBtn = e.target.closest('.archive-mat-btn');
+
                 if (approvalBtn) {
                     MaterialsModule.handleApprovalClick(approvalBtn, context);
+                    //alert('approvalBtn');
                 } else if (archiveBtn) {
                     MaterialsModule.handleArchive(archiveBtn.dataset.id, context);
+                   // alert('archiveBtn');
+                } else if (logHeader) {
+                    MaterialsModule.openModal(logHeader.dataset.id, context, 'view');
+                   // alert('logHeader');
                 }
             });
         }
 
+        // Event listeners for the static modal elements
+        const M = MaterialsModule.domElements; // Shorthand for convenience
+        if (M.modal) {
+            M.closeBtn?.addEventListener('click', () => M.modal.style.display = 'none');
+            M.saveBtn?.addEventListener('click', () => MaterialsModule.saveMaterial(context));
+            M.fileAttach?.addEventListener('change', MaterialsModule.handleFileSelection);
+        }
+
         const searchInput = document.getElementById('materials-search-input');
-        const archiveCheckbox = document.getElementById('material-show-archived');
-        
         const triggerRender = () => {
             const { currentJobNo } = context.getState();
             MaterialsModule.render(currentJobNo, searchInput?.value || '');
         };
 
-        if (searchInput) searchInput.addEventListener('input', triggerRender);
+        const archiveCheckbox = document.getElementById('material-show-archived');
         if (archiveCheckbox) archiveCheckbox.addEventListener('change', triggerRender);
+        if (searchInput) searchInput.addEventListener('input', triggerRender);
     },
 
     render: async (jobNo, searchTerm = '') => {
@@ -41,7 +63,7 @@ export const MaterialsModule = {
 
         const siteData = await window.DB.getSiteData(jobNo);
         let mats = (siteData && siteData.materialLog) ? siteData.materialLog : [];
-        
+
         const showArchivedChecked = document.getElementById('material-show-archived')?.checked || false;
         mats = mats.filter(mat => showArchivedChecked || !mat.archived);
 
@@ -54,12 +76,13 @@ export const MaterialsModule = {
                 (mat.date && mat.date.includes(lowerCaseSearchTerm))
             );
         }
+
         if (mats.length === 0) {
             targetContainer.innerHTML = '<p>No matching material submittals found.</p>';
             return;
         }
 
-        mats.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(mat => {
+        for (const mat of mats.sort((a, b) => new Date(b.date) - new Date(a.date))) {
             let headerColor = '#ffc107'; // Yellow
             if (mat.status === 'Approved') headerColor = '#28a745'; // Green
             else if (mat.status === 'Rejected' || mat.status === 'Not Approved') headerColor = '#dc3545'; // Red
@@ -67,7 +90,7 @@ export const MaterialsModule = {
             else if (mat.status === 'Closed') headerColor = '#6c757d'; // Grey
 
             const div = document.createElement('div');
-            div.className = 'detailed-log-item';
+            div.className = 'detailed-log-item'; // Keep this class as discussed
 
             const genApprovalControls = (role, existingData, allRequired) => {
                 if (!allRequired.includes(role)) return '';
@@ -77,7 +100,8 @@ export const MaterialsModule = {
                     else if (existingData.status === 'Approved as Noted') btnClass = 'btn-approved-noted';
                     else if (existingData.status === 'Revise & Resubmit') btnClass = 'btn-revise';
                     else if (existingData.status === 'Rejected' || existingData.status === 'Not Approved') btnClass = 'btn-rejected';
-                    return `<button class="secondary-button small-button ${btnClass}" disabled>${existingData.status} by ${existingData.user}</button>`;
+                    const titleText = existingData.comment ? `title="${existingData.comment}"` : '';
+                    return `<button class="secondary-button small-button ${btnClass}" disabled ${titleText}>${existingData.status} by ${existingData.user}</button>`;
                 } else {
                     return `
                         <div class="dropdown">
@@ -95,26 +119,45 @@ export const MaterialsModule = {
             const apps = mat.approvals || {};
             const requiredApps = mat.requiredApprovals || ['Arch', 'Site Eng'];
 
+            let attachmentsHtml = 'No attachments.';
+            if (mat.attachments && mat.attachments.length > 0) {
+                const fileLinks = await Promise.all(mat.attachments.map(async (att) => {
+                    const file = await window.DB.getFileById(att.id);
+                    if (file) {
+                        return `<li><a href="${file.dataUrl}" target="_blank" download="${file.name}">${file.name}</a></li>`;
+                    }
+                    return `<li>${att.name} (file not found)</li>`;
+                }));
+                attachmentsHtml = `<ul>${fileLinks.join('')}</ul>`;
+            }
+
             div.innerHTML = `
-                <div class="log-header" style="border-left: 5px solid ${headerColor}">
-                    <span>${mat.ref} : ${mat.item}</span>
-                    <span>Status: ${mat.status} | Submitted: ${mat.date || ''}</span>
+                <div class="log-header" style="border-left: 5px solid ${headerColor}; cursor:pointer;" data-id="${mat.id}">
+                    <span><strong>${mat.ref}</strong> : ${mat.item}</span>
+                    <span>Status: ${mat.status} | Submitted: ${mat.date || 'N/A'}</span>
                 </div>
                 <div class="log-body">
                     <div style="margin-bottom:10px;">
-                        <strong>Vendor:</strong> ${mat.supplier} ${mat.contact ? `(Contact: ${mat.contact})` : ''}<br>
-                        <strong>Type:</strong> ${mat.type || 'N/A'} | <strong>UniFormat:</strong> <span style="font-weight:bold; color:${(() => {
-                            const l1 = uniformatData.find(u => u.code === (mat.category || '').substring(0,1));
-                            return l1 ? l1.color : '#333';
-                        })()}">${mat.category || 'N/A'}</span><br>
-                        <strong>Details:</strong> ${mat.details || 'N/A'}<br>
-                        ${mat.replacement ? `<strong>Replacement of:</strong> ${mat.replacement}<br>` : ''}
-                        <strong>Status/Enclosures:</strong> ${mat.reqLab ? 'Lab Report Req. | ' : ''}${mat.reqTrade ? 'Trade License Inc. | ' : ''}${mat.reqSiteRef ? 'Site Ref.' : ''}
-                    </div><hr>
+                        ${mat.originator ? `<strong>Originator:</strong> ${mat.originator}<br>` : ''}
+                        ${mat.division ? `<strong>Division:</strong> ${mat.division} | ` : ''}<strong>Manufacturer:</strong> ${mat.supplier} ${mat.contact ? `(${mat.contact})` : ''}<br>
+                        ${mat.proposed ? `<strong>Material Proposed:</strong> ${mat.proposed}<br>` : ''}
+                        ${mat.details ? `<strong>Description:</strong> ${mat.details}<br>` : ''}
+                        ${mat.rfiRef ? `<strong>RFI Ref:</strong> ${mat.rfiRef}<br>` : ''}
+                        ${mat.refPlot ? `<strong>Plot:</strong> ${mat.refPlot}<br>` : ''}
+                        ${mat.reason ? `<strong>Reason for Alternative:</strong> ${mat.reason}<br>` : ''}
+                    </div>
+                    
+                    <div style="margin-bottom:10px;">
+                        <strong>Attachments:</strong> ${attachmentsHtml}
+                    </div>
+                    
+                    <hr>
+                    
                     <strong>Approvals:</strong>
-                    <div class="approval-grid">
+                    <div class="approval-grid" style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
                         ${requiredApps.map(role => genApprovalControls(role, apps[role], requiredApps)).join('')}
                     </div>
+                    
                     <div style="margin-top:10px; text-align:right;">
                         <button class="secondary-button small-button archive-mat-btn" data-id="${mat.id}">
                             ${mat.archived ? 'Unarchive' : 'Archive'}
@@ -123,7 +166,7 @@ export const MaterialsModule = {
                 </div>
             `;
             targetContainer.appendChild(div);
-        });
+        }
     },
 
     handleApprovalClick: async (btn, context) => {
@@ -157,7 +200,7 @@ export const MaterialsModule = {
             else { item.status = 'Response Pending'; }
 
             await window.DB.putSiteData(siteData);
-            MaterialsModule.render(currentJobNo); // Use its own render method
+            MaterialsModule.render(currentJobNo, document.getElementById('materials-search-input')?.value || '');
         }
     },
 
@@ -169,143 +212,308 @@ export const MaterialsModule = {
         if (item) {
             item.archived = !item.archived;
             await window.DB.putSiteData(siteData);
-            
             MaterialsModule.render(currentJobNo, document.getElementById('materials-search-input')?.value || '');
         }
     },
 
-    handleCreate: async (context, domElements) => {
+    handleFileSelection: (event) => {
+        const M = MaterialsModule.domElements; // Use M for modal elements
+        MaterialsModule.tempFiles = [];
+        MaterialsModule.tempFiles.push(...Array.from(event.target.files));
+        if (M.fileList) {
+            M.fileList.innerHTML = MaterialsModule.tempFiles.map(f => `<li>${f.name}</li>`).join('');
+        }
+    },
+
+    openModal: async (id = null, context, mode = 'new') => {
         const { currentJobNo } = context.getState();
         if (!currentJobNo) return alert("Please select a project first.");
 
-        const { formModal, formModalTitle, formModalBody, formSaveBtn } = domElements;
+        MaterialsModule.tempFiles = [];
+        const M = MaterialsModule.domElements; // References to static modal elements
 
-        formModalTitle.textContent = "New Material Submittal";
-        formModalBody.innerHTML = `
-            <style>
-                .mat-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-                .mat-form-full { grid-column: span 2; }
-                .mat-checkboxes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
-                .mat-checkboxes label { font-size: 0.9em; font-weight: normal; cursor: pointer; }
-            </style>
-            <div class="mat-form-grid" style="max-height: 480px; overflow-y: auto; padding-right: 15px;">
-                <div class="input-group" style="grid-column: span 1"><label>UniFormat Classification</label>
-                <select id="mat-form-category">
-                    <option value="">-- Select Category --</option>
-                    ${uniformatData.map(u => `<option value="${u.code}">[${u.code}] ${u.title}</option>`).join('')}
-                </select>
-                </div>
-                
-                <div class="input-group"><label>Vendor / Supplier Name</label><input type="text" id="mat-form-vendor"></div>
-                <div class="input-group"><label>Vendor Contact Details</label><input type="text" id="mat-form-contact"></div>
-                
-                <div class="input-group"><label>Type of Submission</label>
-                    <select id="mat-form-type">
-                        <option>Sample</option>
-                        <option>Mockup / Workmanship</option>
-                        <option>Technical Data / Catalog</option>
-                        <option>Compliance Statement</option>
-                    </select>
-                </div>
-                <div class="input-group"><label>RFI / Specification Reference No</label><input type="text" id="mat-form-rfi"></div>
-                
-                <div class="input-group mat-form-full"><label>Details of Material</label><textarea id="mat-form-details" rows="2"></textarea></div>
-                <div class="input-group mat-form-full"><label>Used Instead of / Replacement of</label><input type="text" id="mat-form-replacement" placeholder="Only if substituting specified material"></div>
-                
-                <div class="input-group mat-form-full">
-                    <label>Required Enclosures / Status</label>
-                    <div class="mat-checkboxes">
-                        <label><input type="checkbox" id="mat-form-req-lab"> Lab Report Included/Required</label>
-                        <label><input type="checkbox" id="mat-form-req-trade"> Trade License Included</label>
-                        <label><input type="checkbox" id="mat-form-req-siteref"> Site Reference</label>
-                    </div>
-                </div>
-                
-                <div class="input-group mat-form-full">
-                    <label>Attachments (Select Files)</label>
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <input type="file" id="mat-form-photo" title="Attached Photo" style="border: 1px solid #ccc; padding: 5px; flex: 1;">
-                        <input type="file" id="mat-form-catalog1" title="Catalog 1" style="border: 1px solid #ccc; padding: 5px; flex: 1;">
-                        <input type="file" id="mat-form-catalog2" title="Catalog 2" style="border: 1px solid #ccc; padding: 5px; flex: 1;">
-                    </div>
-                </div>
-                
-                <div class="input-group mat-form-full" style="background:#f0f8ff; padding: 15px; border-radius: 5px; border: 1px solid #bce8f1;">
-                    <label style="color: #31708f; margin-bottom: 8px;">Approvals Required By:</label>
-                    <div class="mat-checkboxes">
-                        <label><input type="checkbox" value="Client" class="mat-approver-cb"> Client</label>
-                        <label><input type="checkbox" value="Arch" class="mat-approver-cb" checked> Architect</label>
-                        <label><input type="checkbox" value="STR" class="mat-approver-cb"> Structural</label>
-                        <label><input type="checkbox" value="MEP" class="mat-approver-cb"> MEP</label>
-                        <label><input type="checkbox" value="Site Eng" class="mat-approver-cb" checked> Site Eng</label>
-                        <label><input type="checkbox" value="DM" class="mat-approver-cb"> DM / Authority</label>
-                    </div>
-                </div>
-            </div>
-        `;
-        formSaveBtn.style.display = 'block';
-        formModal.style.display = 'flex';
+        // Clear previous state and enable all fields
+        // Iterate over specific form elements to clear/reset them
+        const formElements = [
+            M.refPlot, M.refNo, M.refDate, M.category, M.type, M.originator, M.division, M.rfiRef,
+            M.item, M.proposed, M.vendor, M.contact, M.reason, M.replacement, M.details, M.engineerComments,
+            M.encOthersText
+        ];
+        formElements.forEach(el => { if (el) { el.value = ''; el.disabled = false; } });
 
-        formSaveBtn.onclick = async () => {
-            const item = document.getElementById('mat-form-item').value;
-            const supplier = document.getElementById('mat-form-vendor').value;
-            const category = document.getElementById('mat-form-category').value;
-            const contact = document.getElementById('mat-form-contact').value;
-            const type = document.getElementById('mat-form-type').value;
-            const rfi = document.getElementById('mat-form-rfi').value;
-            const details = document.getElementById('mat-form-details').value;
-            const replacement = document.getElementById('mat-form-replacement').value;
-            
-            const reqLab = document.getElementById('mat-form-req-lab').checked;
-            const reqTrade = document.getElementById('mat-form-req-trade').checked;
-            const reqSiteRef = document.getElementById('mat-form-req-siteref').checked;
-            
-            const requiredApprovals = Array.from(document.querySelectorAll('.mat-approver-cb:checked')).map(cb => cb.value);
+        const checkboxes = [
+            M.reqLab, M.reqTrade, M.reqSiteRef, M.encVendorLit, M.encCompliance,
+            M.encTest, M.encSpecs, M.encSamples, M.encPrevProjects, M.encOthers, M.sendEmail
+        ];
+        checkboxes.forEach(cb => { if (cb) { cb.checked = false; cb.disabled = false; } });
+        
+  if (M.fileList) M.fileList.innerHTML = ''; // Clear attachment list
+    if (M.banner) M.banner.style.display = 'none'; // Hide banner initially
+    if (M.fileAttach) M.fileAttach.style.display = 'block'; // Ensure file input is visible by default
 
-            if (!item || !supplier) {
-                alert("Material Name and Vendor are required.");
-                return;
+        // Populate UniFormat categories using custom dropdown
+        UniFormatDropdownUtil.create(M.category.parentElement, {
+            items: uniformatData,
+            selectedValue: mode === 'view' && id ? (await window.DB.getSiteData(currentJobNo)).materialLog.find(m => m.id === id)?.category || '' : '',
+            highlightMode: false,
+            placeholder: '-- Select Category --',
+            onSelect: (val) => {
+                if (M.category) {
+                    M.category.value = val;
+                    M.category.dispatchEvent(new Event('change'));
+                }
             }
-            if (requiredApprovals.length === 0) {
-                alert("Please select at least one approver.");
-                return;
-            }
+        });
+        
+        // Hide the original select but keep it for form submission logic if any
+       if (M.category) M.category.style.display = 'none';
 
+        if (mode === 'new') {
+            M.title.textContent = "New Material Submittal";
+            M.saveBtn.textContent = "Save Material";
+            M.saveBtn.style.display = 'block';
+
+            // Auto-fill project info
+            const project = await window.DB.getProject(currentJobNo) || {};
+            M.clientName.textContent = project.clientName || project.client || '';
+            M.projectName.textContent = project.projectDescription || project.name || currentJobNo;
+            M.refPlot.value = project.plotNo || '';
+
+            // Generate new ref number
             const siteData = await window.DB.getSiteData(currentJobNo);
-            if (!siteData.materialLog) siteData.materialLog = [];
+            const existingCount = (siteData?.materialLog?.length || 0) + 1;
+            const year = new Date().getFullYear();
+            M.refNo.value = `${currentJobNo}/${year}/MSF-${String(existingCount).padStart(3, '0')}`;
+            M.refDate.value = new Date().toISOString().split('T')[0];
 
-            const newRef = `${currentJobNo}/MS-${String(siteData.materialLog.length + 1).padStart(3, '0')}`;
-
-            siteData.materialLog.push({
-                id: `MAT-${Date.now()}`, 
-                ref: newRef, 
-                item: item, 
-                supplier: supplier,
-                category: category,
-                contact: contact,
-                type: type,
-                rfiRef: rfi,
-                details: details,
-                replacement: replacement,
-                reqLab: reqLab,
-                reqTrade: reqTrade,
-                reqSiteRef: reqSiteRef,
-                date: new Date().toISOString().split('T')[0], 
-                status: 'Submitted',
-                requiredApprovals: requiredApprovals, 
-                approvals: {}
+            // Default approvals
+            M.approversGroup.querySelectorAll('.mat-approver-cb').forEach(cb => {
+                if (cb.value === 'Arch' || cb.value === 'Site Eng') {
+                    cb.checked = true;
+                }
+                cb.disabled = false; // Enable for editing
             });
+            M.sendEmail.checked = false; // Default to not sending email for new submittal
+        } else if (mode === 'view' && id) {
+            const siteData = await window.DB.getSiteData(currentJobNo);
+            const mat = siteData.materialLog.find(m => m.id === id);
+            if (!mat) return;
 
-            await window.DB.putSiteData(siteData);
+            M.title.textContent = `View Material Submittal: ${mat.ref}`;
+            M.banner.innerHTML = `ℹ️ View Mode — Status: <strong>${mat.status}</strong>`;
+            M.banner.style.display = 'flex';
+            M.saveBtn.style.display = 'none'; // Hide save button in view mode
 
-            await window.DB.createScrumTaskFromSiteEvent(currentJobNo, {
-                name: `Review Material: ${newRef} - ${item}`, department: 'Architectural',
-                plannedDuration: 7, status: 'To Do'
+            // Populate all fields from existing material data
+            const project = await window.DB.getProject(currentJobNo) || {};
+            M.clientName.textContent = project.clientName || project.client || '';
+            M.projectName.textContent = project.projectDescription || project.name || currentJobNo;
+            M.refPlot.value = mat.refPlot || '';
+            M.refNo.value = mat.refNo || mat.ref || '';
+            M.refDate.value = mat.refDate || mat.date || '';
+            M.category.value = mat.category || '';
+            M.type.value = mat.type || '';
+            M.originator.value = mat.originator || '';
+            M.division.value = mat.division || '';
+            M.rfiRef.value = mat.rfiRef || '';
+            M.item.value = mat.item || '';
+            M.proposed.value = mat.proposed || '';
+            M.vendor.value = mat.supplier || '';
+            M.contact.value = mat.contact || '';
+            M.reason.value = mat.reason || '';
+            M.replacement.value = mat.replacement || '';
+            M.details.value = mat.details || '';
+            M.engineerComments.value = mat.engineerComments || '';
+
+            M.reqLab.checked = !!mat.reqLab;
+            M.reqTrade.checked = !!mat.reqTrade;
+            M.reqSiteRef.checked = !!mat.reqSiteRef;
+
+            const enc = mat.enclosures || {};
+            M.encVendorLit.checked = !!enc.vendorLit;
+            M.encCompliance.checked = !!enc.compliance;
+            M.encTest.checked = !!enc.testResults;
+            M.encSpecs.checked = !!enc.relatedSpecs;
+            M.encSamples.checked = !!enc.samples;
+            M.encPrevProjects.checked = !!enc.prevProjects;
+            M.encOthers.checked = !!enc.others;
+            M.encOthersText.value = enc.othersText || '';
+
+            // Display attachments
+            if (mat.attachments && mat.attachments.length > 0) {
+                const fileLinks = await Promise.all(mat.attachments.map(async (att) => {
+                    const file = await window.DB.getFileById(att.id);
+                    return file ? `<li><a href="${file.dataUrl}" target="_blank" download="${file.name}">${file.name}</a></li>` : `<li>${att.name} (file not found)</li>`;
+                }));
+                M.fileList.innerHTML = fileLinks.join('');
+            }
+            M.fileAttach.style.display = 'none'; // Hide file input in view mode
+
+            // Disable all relevant form elements in view mode
+            formElements.forEach(el => { if (el) el.disabled = true; });
+            checkboxes.forEach(cb => { if (cb) cb.disabled = true; });
+            M.approversGroup.querySelectorAll('.mat-approver-cb').forEach(cb => {
+                cb.checked = (mat.requiredApprovals || []).includes(cb.value);
+                cb.disabled = true;
             });
+        }
 
-            alert(`Material Submittal ${newRef} has been logged.`);
-            formModal.style.display = 'none';
-            MaterialsModule.render(currentJobNo);
+        M.modal.style.display = 'flex';
+    },
+
+    saveMaterial: async (context) => {
+        const { currentJobNo } = context.getState();
+        const M = MaterialsModule.domElements;
+
+        const item = M.item.value;
+        const proposed = M.proposed.value;
+        const supplier = M.vendor.value;
+        const category = M.category.value;
+        const contact = M.contact.value;
+        const type = M.type.value;
+        const rfi = M.rfiRef.value;
+        const refPlot = M.refPlot.value;
+        const refNo = M.refNo.value;
+        const refDate = M.refDate.value;
+        const originator = M.originator.value;
+        const division = M.division.value;
+        const reason = M.reason.value;
+        const replacement = M.replacement.value;
+        const details = M.details.value;
+        const engineerComments = M.engineerComments.value;
+
+        const reqLab = M.reqLab.checked;
+        const reqTrade = M.reqTrade.checked;
+        const reqSiteRef = M.reqSiteRef.checked;
+
+        const enclosures = {
+            vendorLit: M.encVendorLit.checked,
+            compliance: M.encCompliance.checked,
+            testResults: M.encTest.checked,
+            relatedSpecs: M.encSpecs.checked,
+            samples: M.encSamples.checked,
+            prevProjects: M.encPrevProjects.checked,
+            others: M.encOthers.checked,
+            othersText: M.encOthersText.value
         };
+
+        const requiredApprovals = Array.from(M.approversGroup.querySelectorAll('.mat-approver-cb:checked')).map(cb => cb.value);
+
+        if (!item || !supplier) {
+            alert("Material Specified and Manufacturer/Supplier are required.");
+            return;
+        }
+        if (requiredApprovals.length === 0) {
+            alert("Please select at least one approver.");
+            return;
+        }
+
+        let siteData = await window.DB.getSiteData(currentJobNo);
+        if (!siteData) siteData = { jobNo: currentJobNo };
+        if (!siteData.materialLog) siteData.materialLog = [];
+
+        const newRef = refNo || `${currentJobNo}/${new Date().getFullYear()}/MSF-${String(siteData.materialLog.length + 1).padStart(3, '0')}`;
+
+        // Handle file attachments
+        const attachments = [];
+        for (const file of MaterialsModule.tempFiles) {
+            const dataUrl = await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.readAsDataURL(file);
+            });
+            const fileRecord = {
+                jobNo: currentJobNo,
+                source: 'site',
+                type: 'material_attachment',
+                name: file.name,
+                fileType: file.type,
+                dataUrl: dataUrl,
+                timestamp: new Date().toISOString()
+            };
+            const newFileId = await window.DB.addFile(fileRecord);
+            attachments.push({ id: newFileId, name: file.name, type: file.type });
+        }
+
+        const newMaterial = {
+            id: `MAT-${Date.now()}`,
+            ref: newRef,
+            item: item,
+            proposed: proposed,
+            supplier: supplier,
+            category: category,
+            contact: contact,
+            type: type,
+            rfiRef: rfi,
+            refPlot: refPlot,
+            refNo: refNo,
+            refDate: refDate,
+            originator: originator,
+            division: division,
+            reason: reason,
+            replacement: replacement,
+            details: details,
+            engineerComments: engineerComments,
+            enclosures: enclosures,
+            reqLab: reqLab,
+            reqTrade: reqTrade,
+            reqSiteRef: reqSiteRef,
+            attachments: attachments,
+            date: new Date().toISOString().split('T')[0],
+            status: 'Submitted',
+            requiredApprovals: requiredApprovals,
+            approvals: {},
+            archived: false
+        };
+
+        siteData.materialLog.push(newMaterial);
+        await window.DB.putSiteData(siteData);
+
+        const deptMap = { 'Arch': 'Architectural', 'STR': 'Structural', 'MEP': 'MEP', 'Site Eng': 'Site', 'Client': 'Management', 'DM': 'Management' };
+
+        for (const approvalRole of requiredApprovals) {
+            await window.DB.createScrumTaskFromSiteEvent(currentJobNo, {
+                name: `${deptMap[approvalRole] || approvalRole} Review for Material: ${newRef} - ${item}`,
+                department: deptMap[approvalRole] || 'Manager',
+                plannedDuration: 7,
+                status: 'To Do',
+                relatedMaterialId: newMaterial.id
+            });
+        }
+
+        alert(`Material Submittal ${newRef} has been logged.`);
+
+        const sendEmailChecked = M.sendEmail.checked;
+        if (sendEmailChecked && window.emailClient) {
+            try {
+                const project = await window.DB.getProject(currentJobNo);
+                let emails = '';
+                
+                // Priority: Use "Project Updates" email group if available
+                const projectUpdatesGroup = (project.emailGroups || []).find(g => g.name === 'Project Updates');
+                if (projectUpdatesGroup && (projectUpdatesGroup.to || projectUpdatesGroup.cc || projectUpdatesGroup.bcc)) {
+                    emails = [projectUpdatesGroup.to, projectUpdatesGroup.cc, projectUpdatesGroup.bcc]
+                        .filter(e => e)
+                        .join(', ');
+                } else {
+                    // Fallback to project email fields
+                    emails = [project.pmEmail, project.clientEmail, project.strEngEmail, project.mepEngEmail, project.contractorEmail]
+                        .filter(e => e)
+                        .join(', ');
+                }
+
+                if (emails) {
+                    const emailBody = `A new Material Submittal has been submitted for Project: ${currentJobNo}\n\nRef: ${newRef}\nItem: ${item}\nVendor: ${supplier}\n\nPlease login to review.`;
+                    await window.emailClient.sendDirect(emails, `NEW MATERIAL SUBMITTAL: ${newRef} - ${item}`, emailBody);
+                } else {
+                    console.warn("No recipients defined for Material Submittal notification.");
+                }
+            } catch (err) {
+                console.error("Failed to send notification email:", err);
+            }
+        }
+
+        M.modal.style.display = 'none';
+        MaterialsModule.render(currentJobNo);
     }
 };

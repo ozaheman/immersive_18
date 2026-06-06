@@ -21,6 +21,10 @@ App.ProjectTabs.Invoicing = (() => {
                 <label for="newInvoiceNo">Next Invoice No.</label>
                 <input type="text" id="newInvoiceNo" placeholder="e.g., UA-INV-101">
             </div>
+            <div class="input-group">
+                <label for="invoiceLpoRef">LPO / OLI Reference</label>
+                <input type="text" id="invoiceLpoRef" placeholder="Enter LPO/OLI reference...">
+            </div>
             
             <h4>Billable Design Milestones</h4>
             <table class="data-table">
@@ -52,6 +56,7 @@ App.ProjectTabs.Invoicing = (() => {
             currentInvoiceItemsBody: document.getElementById('current-invoice-items-body'),
             addManualItemBtn: document.getElementById('add-manual-item-btn'),
             raiseInvoiceBtn: document.getElementById('raise-invoice-btn'),
+            invoiceLpoRef: document.getElementById('invoiceLpoRef'),
         });
 
         setupEventListeners();
@@ -123,7 +128,9 @@ App.ProjectTabs.Invoicing = (() => {
             no: '', date: new Date().toISOString().split('T')[0], type: 'Tax Invoice', status: 'Draft',
             items: [], subtotal: 0, vat: 0, total: 0
         };
+        if (App.DOMElements.invoiceLpoRef) App.DOMElements.invoiceLpoRef.value = '';
     }
+
 
     async function renderInvoicingTab(project) {
         if (!App.currentProjectJobNo) return;
@@ -179,17 +186,25 @@ App.ProjectTabs.Invoicing = (() => {
 
         const currentInvoiceMilestoneIds = new Set(currentInvoice.items.filter(item => item.milestoneId).map(item => item.milestoneId));
 
+        const mainData = App.ProjectTabs.Main?.getTabData() || {};
+        const isAOR = mainData.scopeOfWorkTypes && mainData.scopeOfWorkTypes['AOR Service'];
+
         App.DOMElements.milestoneBillingBody.innerHTML = distribution.fees.map(milestone => {
             const isBilled = billedMilestoneIds.has(milestone.id);
             const isInCurrent = currentInvoiceMilestoneIds.has(milestone.id);
             const status = isBilled ? 'Billed' : (isInCurrent ? 'In Current' : 'Pending');
+            
+            // AOR Refinement: Mention total price instead of project value and percentage
+            const description = isAOR ? milestone.text : `${milestone.text} (${milestone.percentage}%)`;
+            
             return `<tr data-id="${milestone.id}" data-text="${milestone.text}" data-amount="${milestone.amount}">
-                    <td>${milestone.text} (${milestone.percentage}%)</td>
+                    <td>${description}</td>
                     <td style="text-align:right;">${App.formatCurrency(milestone.amount)}</td>
                     <td><span class="status-${status.toLowerCase().replace(' ', '-')}">${status}</span></td>
                     <td><button class="bill-milestone-btn" ${isBilled || isInCurrent ? 'disabled' : ''}>+ Bill</button></td>
                 </tr>`;
         }).join('');
+
 
         // Render Supervision Billing conditionally
         renderSupervisionBilling(fullData, distribution);
@@ -317,6 +332,7 @@ App.ProjectTabs.Invoicing = (() => {
         }
 
         currentInvoice.no = invNo;
+        currentInvoice.lpoRef = App.DOMElements.invoiceLpoRef ? App.DOMElements.invoiceLpoRef.value.trim() : '';
         currentInvoice.status = 'Raised';
 
         project.invoices.push(JSON.parse(JSON.stringify(currentInvoice)));

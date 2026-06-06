@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScrumDrive ERP</title>
+<!-- MSAL for Microsoft OAuth -->
+<script>
+// Dynamically load MSAL with fallback CDNs
+(function(){
+  const urls = [
+    'https://alcdn.msauth.net/browser/2.30.0/js/msal-browser.min.js',
+    'https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js',
+    'https://unpkg.com/@azure/msal-browser@2.38.3/lib/msal-browser.min.js'
+  ];
+  let idx = 0;
+  function tryLoad(){
+    if(idx >= urls.length){ console.error('MSAL: all CDN sources failed'); return; }
+    const s = document.createElement('script');
+    s.src = urls[idx++];
+    s.onerror = tryLoad;
+    document.head.appendChild(s);
+  }
+  tryLoad();
+})();
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#1a1d27;--bg3:#22263a;--bg4:#2a2f45;
+  --border:#2e3450;--border2:#3d4468;
+  --text:#e8ecf4;--text2:#8b93b0;--text3:#5c6480;
+  --blue:#4f8ef7;--blue2:#2d5fc7;--blue-bg:#1a2a4a;
+  --green:#3ecf8e;--green-bg:#0d2e20;
+  --amber:#f59e0b;--amber-bg:#2a1f0a;
+  --red:#f87171;--red-bg:#2e1212;
+  --purple:#a78bfa;--purple-bg:#1e1535;
+  --teal:#22d3ee;--teal-bg:#0a2530;
+  --ms:#00a4ef;--google:#4285f4;
+  --radius:10px;--radius-sm:6px;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* TOP NAV */
+.topnav{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;gap:8px;height:52px;flex-shrink:0}
+.logo{font-weight:700;font-size:16px;color:var(--blue);letter-spacing:-.5px;margin-right:8px;white-space:nowrap}
+.logo span{color:var(--purple)}
+.nav-tabs{display:flex;gap:2px;flex:1}
+.nav-tab{background:none;border:none;color:var(--text2);font-size:13px;padding:6px 14px;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap}
+.nav-tab:hover{background:var(--bg3);color:var(--text)}
+.nav-tab.active{background:var(--blue-bg);color:var(--blue)}
+.auth-pills{display:flex;gap:6px;flex-shrink:0}
+.auth-pill{border-radius:20px;padding:4px 12px;font-size:11px;display:flex;align-items:center;gap:5px;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text2);transition:all .15s;white-space:nowrap}
+.auth-pill:hover{border-color:var(--border2);color:var(--text)}
+.auth-pill.connected{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.auth-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* MAIN */
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:210px;background:var(--bg2);border-right:1px solid var(--border);flex-shrink:0;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:0}
+.sidebar-section{margin-bottom:16px}
+.sidebar-title{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1px;text-transform:uppercase;padding:0 8px;margin-bottom:5px}
+.sidebar-item{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s}
+.sidebar-item:hover{background:var(--bg3);color:var(--text)}
+.sidebar-item.active{background:var(--blue-bg);color:var(--blue)}
+.sidebar-item .ico{font-size:14px;flex-shrink:0}
+.badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:8px;font-weight:600;background:var(--blue-bg);color:var(--blue)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.amber{background:var(--amber-bg);color:var(--amber)}
+.content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column}
+.panel.active{display:flex}
+
+/* TOOLBAR */
+.toolbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;gap:7px;flex-shrink:0;flex-wrap:wrap}
+.toolbar input[type=text]{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 11px;font-size:12px;color:var(--text);outline:none;min-width:0;flex:1;max-width:260px}
+.toolbar input:focus{border-color:var(--blue)}
+.btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);padding:6px 11px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.btn:hover{border-color:var(--border2);color:var(--text);background:var(--bg4)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--blue2);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue)}
+.btn.ms{background:#0a1f3a;border-color:var(--ms);color:var(--ms)}
+.btn.goog{background:#0a1530;border-color:var(--google);color:var(--google)}
+.btn.danger{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.spacer{flex:1}
+
+/* BREADCRUMB */
+.breadcrumb{padding:7px 14px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap}
+.breadcrumb span{cursor:pointer;color:var(--text2);padding:2px 4px;border-radius:3px;transition:all .1s}
+.breadcrumb span:hover{color:var(--blue);background:var(--blue-bg)}
+.breadcrumb .sep{color:var(--text3);cursor:default;background:none}
+.breadcrumb .sep:hover{color:var(--text3);background:none}
+
+/* FILE AREA */
+.fm-layout{display:flex;flex:1;overflow:hidden}
+.fm-files{flex:1;overflow-y:auto;padding:12px}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:24px;text-align:center;color:var(--text3);font-size:13px;margin-bottom:12px;cursor:pointer;transition:all .2s}
+.drop-zone:hover,.drop-zone.over{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.drop-zone .ico{font-size:24px;display:block;margin-bottom:6px}
+.files-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px}
+.file-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 8px;cursor:pointer;text-align:center;transition:all .15s;position:relative;user-select:none}
+.file-card:hover{border-color:var(--border2);background:var(--bg3)}
+.file-card.selected{border-color:var(--blue);background:var(--blue-bg)}
+.file-card .factions{position:absolute;top:4px;right:4px;display:none;gap:3px}
+.file-card:hover .factions{display:flex}
+.fact{width:20px;height:20px;background:var(--bg4);border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;color:var(--text2)}
+.fact:hover{color:var(--blue);border-color:var(--blue)}
+.file-ico{font-size:28px;margin-bottom:7px;display:block}
+.file-name{font-size:11px;color:var(--text);word-break:break-all;line-height:1.3}
+.file-meta{font-size:10px;color:var(--text3);margin-top:3px}
+.src-badge{font-size:9px;padding:1px 5px;border-radius:3px;margin-top:3px;display:inline-block}
+.src-ms{background:#0a1f3a;color:var(--ms)}
+.src-gd{background:#0a1530;color:var(--google)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.empty .ico{font-size:36px;margin-bottom:10px;display:block;opacity:.5}
+.empty p{font-size:13px;margin-bottom:14px}
+
+/* SCRUM */
+.stats-row{display:flex;gap:8px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.stat-card{background:var(--bg3);border-radius:var(--radius-sm);padding:8px 12px;flex:1;text-align:center}
+.stat-val{font-size:20px;font-weight:700}
+.stat-label{font-size:10px;color:var(--text3);margin-top:1px}
+.stat-card.s .stat-val{color:var(--blue)}
+.stat-card.p .stat-val{color:var(--purple)}
+.stat-card.o .stat-val{color:var(--red)}
+.stat-card.d .stat-val{color:var(--green)}
+.board{display:flex;flex:1;overflow-x:auto;overflow-y:hidden;padding:14px;gap:14px}
+.column{width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.col-header{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.col-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+.col-dot{width:7px;height:7px;border-radius:50%}
+.col-count{font-size:10px;color:var(--text3);background:var(--bg3);padding:1px 7px;border-radius:8px}
+.col-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;min-height:60px;padding:2px;border-radius:var(--radius);transition:background .15s}
+.col-body.drag-over{background:var(--blue-bg)}
+.task-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:11px;cursor:grab;transition:all .15s;user-select:none}
+.task-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.task-card.dragging{opacity:.35;transform:scale(.96)}
+.task-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:7px}
+.task-id{font-size:10px;color:var(--text3);font-family:monospace}
+.pbadge{font-size:10px;padding:1px 6px;border-radius:3px;font-weight:500}
+.ph{background:var(--red-bg);color:var(--red)}
+.pm{background:var(--amber-bg);color:var(--amber)}
+.pl{background:var(--green-bg);color:var(--green)}
+.task-title{font-size:12px;font-weight:500;color:var(--text);line-height:1.4;margin-bottom:6px}
+.task-desc{font-size:11px;color:var(--text2);line-height:1.4;margin-bottom:8px}
+.task-footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.av{width:20px;height:20px;border-radius:50%;border:2px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;margin-left:-5px}
+.av:first-child{margin-left:0}
+.task-tag{font-size:9px;padding:1px 5px;border-radius:3px;background:var(--purple-bg);color:var(--purple)}
+.task-due{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:2px}
+.task-due.ov{color:var(--red)}
+.prog{height:2px;background:var(--bg3);border-radius:2px;margin-top:8px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px}
+
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:200}
+.overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:22px;width:460px;max-height:82vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h2{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.modal h2 button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:17px;padding:2px}
+.frow{margin-bottom:12px}
+.frow label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px}
+.frow input,.frow select,.frow textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;font-size:12px;color:var(--text);outline:none;font-family:inherit}
+.frow input:focus,.frow select:focus,.frow textarea:focus{border-color:var(--blue)}
+.frow textarea{resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.faction{display:flex;gap:7px;justify-content:flex-end;margin-top:16px}
+
+/* CONFIG PANEL */
+.cfg-section{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.cfg-section h3{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.cfg-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cfg-row label{font-size:11px;color:var(--text2);width:120px;flex-shrink:0}
+.cfg-row input{flex:1;background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:11px;color:var(--text);outline:none;font-family:monospace}
+.cfg-row input:focus{border-color:var(--blue)}
+.status-chip{padding:3px 10px;border-radius:20px;font-size:11px;display:inline-flex;align-items:center;gap:5px}
+.chip-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green)}
+.chip-no{background:var(--bg4);color:var(--text3);border:1px solid var(--border)}
+.chip-busy{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber)}
+
+/* TOAST */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:11px 15px;font-size:12px;color:var(--text);display:none;align-items:center;gap:8px;z-index:300;min-width:200px;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{display:flex}
+.toast.ok{border-color:var(--green)}
+.toast.err{border-color:var(--red)}
+.toast.info{border-color:var(--blue)}
+
+/* LOADER */
+.loader{display:none;align-items:center;gap:8px;font-size:12px;color:var(--text2);padding:24px;justify-content:center}
+.loader.show{display:flex}
+.spin{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* PROGRESS */
+.upload-item{background:var(--bg3);border-radius:var(--radius-sm);padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.up-name{font-size:11px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-bar{height:3px;background:var(--bg4);border-radius:3px;width:80px;overflow:hidden;flex-shrink:0}
+.up-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .3s}
+.up-pct{font-size:10px;color:var(--text3);width:28px;text-align:right;flex-shrink:0}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAV -->
+<nav class="topnav">
+  <div class="logo">Scrum<span>Drive</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="if(typeof switchPanel==='function') switchPanel('files')" id="tab-files">📁 File Manager</button>
+    <button class="nav-tab" onclick="if(typeof switchPanel==='function') switchPanel('scrum')" id="tab-scrum">📋 Scrum Board</button>
+    <button class="nav-tab" onclick="if(typeof switchPanel==='function') switchPanel('config')" id="tab-config">⚙️ Config</button>
+  </div>
+  <div class="auth-pills">
+    <div class="auth-pill" id="ms-pill" onclick="msSignIn()" title="Microsoft SharePoint / OneDrive">
+      <div class="dot"></div><span id="ms-label">Sign in MS</span>
+    </div>
+    <div class="auth-pill" id="gd-pill" onclick="gdSignIn()" title="Google Drive">
+      <div class="dot"></div><span id="gd-label">Sign in Google</span>
+    </div>
+  </div>
+</nav>
+
+<div class="main">
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-title">Quick Access</div>
+    <div class="sidebar-item active" onclick="loadRecent(this)">🕐 Recent</div>
+    <div class="sidebar-item" onclick="loadStarred(this)">⭐ Starred</div>
+    <div class="sidebar-item" onclick="loadShared(this)">👥 Shared with me</div>
+  </div>
+  <div class="sidebar-section" id="ms-tree-section" style="display:none">
+    <div class="sidebar-title" style="color:var(--ms)">● SharePoint/OneDrive</div>
+    <div id="ms-tree"></div>
+  </div>
+  <div class="sidebar-section" id="gd-tree-section" style="display:none">
+    <div class="sidebar-title" style="color:var(--google)">● Google Drive</div>
+    <div id="gd-tree"></div>
+  </div>
+</aside>
+
+<div class="content">
+
+<!-- ===== PROJECT SELECTION & SYNC BAR ===== -->
+<div class="toolbar" style="background:#fff; padding:10px 15px; border-bottom:1px solid var(--border); margin-bottom:15px; border-radius:8px; display:flex; align-items:center;">
+    <label style="margin-right:10px; font-weight:bold; color:var(--text2);">Select Project:</label>
+    <select id="projectSelect" onchange="loadProjectTasks()" style="padding:6px; border:1px solid #ccc; border-radius:4px; min-width:200px;">
+        <option value="">-- Cumulative / All Projects --</option>
+    </select>
+    <div class="spacer"></div>
+    <span class="status-chip" id="sync-status" style="display:none; margin-right:10px;">Synced</span>
+</div>
+
+<!-- ===== FILE MANAGER ===== -->
+<div class="panel active" id="panel-files">
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search files..." oninput="searchFiles()">
+    <button class="btn primary" onclick="document.getElementById('fileInput').click()">⬆ Upload</button>
+    <input type="file" id="fileInput" multiple style="display:none" onchange="handleFileInput(event)">
+    <button class="btn" onclick="newFolderDialog()">📁 New Folder</button>
+    <div class="spacer"></div>
+    <button class="btn ms" id="ms-load-btn" onclick="loadMSDriveRoot()" style="display:none">🔄 Load SharePoint</button>
+    <button class="btn goog" id="gd-load-btn" onclick="loadGDRoot()" style="display:none">🔄 Load Google Drive</button>
+  </div>
+  <div class="breadcrumb" id="breadcrumb">
+    <span onclick="navBreadcrumb(0)">Home</span>
+  </div>
+  <div class="fm-files" id="filesArea">
+    <div class="drop-zone" id="dropZone"
+      ondragover="event.preventDefault();this.classList.add('over')"
+      ondragleave="this.classList.remove('over')"
+      ondrop="handleDrop(event)">
+      <span class="ico">☁️</span>Drag & drop files here to upload — or click Upload above
+    </div>
+    <div class="loader" id="files-loader"><div class="spin"></div> Loading files…</div>
+    <div class="files-grid" id="filesGrid"></div>
+    <div class="empty" id="files-empty" style="display:none">
+      <span class="ico">📂</span>
+      <p>Sign in to Microsoft or Google to browse your files</p>
+      <button class="btn ms" onclick="msSignIn()">Sign in with Microsoft</button>
+      &nbsp;
+      <button class="btn goog" onclick="gdSignIn()">Sign in with Google</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCRUM BOARD ===== -->
+<div class="panel" id="panel-scrum">
+  <div class="stats-row">
+    <div class="stat-card s"><div class="stat-val" id="cnt-s">0</div><div class="stat-label">Scheduled</div></div>
+    <div class="stat-card p"><div class="stat-val" id="cnt-p">0</div><div class="stat-label">In Progress</div></div>
+    <div class="stat-card o"><div class="stat-val" id="cnt-o">0</div><div class="stat-label">Overdue</div></div>
+    <div class="stat-card d"><div class="stat-val" id="cnt-d">0</div><div class="stat-label">Done</div></div>
+  </div>
+  <div class="toolbar">
+    <span style="font-size:12px;color:var(--text2)">Sprint 14 · May 15 – 28</span>
+    <div class="spacer"></div>
+    <button class="btn ms" onclick="syncScrumTasksUI()">🔄 Sync Tasks</button>
+    <button class="btn primary" onclick="openTaskModal()">+ New Task</button>
+  </div>
+  <div class="board" id="board">
+    <div class="column" id="col-scheduled">
+      <div class="col-header"><div class="col-title"><div class="col-dot" style="background:var(--blue)"></div>Scheduled</div><span class="col-count" id="hdr-scheduled">0</span></div>
+      <div class="col-body" id="body-scheduled"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="dropTask(event,'scheduled')"></div>
+    </div>
+    <div class="column" id="col-inprogress">
+      <div class="col-header"><div class="col-title"><div class="col-dot" style="background:var(--purple)"></div>In Progress</div><span class="col-count" id="hdr-inprogress">0</span></div>
+      <div class="col-body" id="body-inprogress"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="dropTask(event,'inprogress')"></div>
+    </div>
+    <div class="column" id="col-overdue">
+      <div class="col-header"><div class="col-title"><div class="col-dot" style="background:var(--red)"></div>Overdue</div><span class="col-count" id="hdr-overdue">0</span></div>
+      <div class="col-body" id="body-overdue"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="dropTask(event,'overdue')"></div>
+    </div>
+    <div class="column" id="col-done">
+      <div class="col-header"><div class="col-title"><div class="col-dot" style="background:var(--green)"></div>Done</div><span class="col-count" id="hdr-done">0</span></div>
+      <div class="col-body" id="body-done"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="dropTask(event,'done')"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIG ===== -->
+<div class="panel" id="panel-config">
+  <div style="padding:16px;overflow-y:auto;flex:1">
+
+    <div class="cfg-section">
+      <h3>🪟 Microsoft (SharePoint / OneDrive)</h3>
+      <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="status-chip" id="ms-chip-status">
+          <span id="ms-chip-dot">⚪</span> <span id="ms-chip-txt">Not connected</span>
+        </span>
+        <button class="btn ms" onclick="msSignIn()">Sign In / Re-auth</button>
+        <button class="btn danger" onclick="msSignOut()" id="ms-signout" style="display:none">Sign Out</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">Client ID (App ID)</label><input id="cfg-ms-clientid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" oninput="saveCfg()" style="width:100%;background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;color:var(--text);outline:none;font-family:monospace;box-sizing:border-box"></div>
+        <div><label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">Tenant ID</label><input id="cfg-ms-tenantid" placeholder="common  (or your tenant GUID)" oninput="saveCfg()" style="width:100%;background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;color:var(--text);outline:none;font-family:monospace;box-sizing:border-box"></div>
+        <div><label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">SharePoint Site URL</label><input id="cfg-ms-site" placeholder="https://yourtenant.sharepoint.com/sites/mysite" oninput="saveCfg()" style="width:100%;background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;color:var(--text);outline:none;font-family:monospace;box-sizing:border-box"></div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.7">
+        In <b style="color:var(--text2)">Azure Portal → App Registrations</b>:<br>
+        1. Register app → set Redirect URI to <code style="background:var(--bg4);padding:1px 5px;border-radius:3px" id="redirect-uri-ms"></code><br>
+        2. Grant API permissions: <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">Files.ReadWrite</code> <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">Sites.ReadWrite.All</code> <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">User.Read</code><br>
+        3. Enable "Allow public client flows" (SPA)
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <h3>🌐 Google Drive</h3>
+      <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="status-chip" id="gd-chip-status">
+          <span id="gd-chip-dot">⚪</span> <span id="gd-chip-txt">Not connected</span>
+        </span>
+        <button class="btn goog" onclick="gdSignIn()">Sign In / Re-auth</button>
+        <button class="btn danger" onclick="gdSignOut()" id="gd-signout" style="display:none">Sign Out</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><label style="display:block;font-size:11px;color:var(--text2);margin-bottom:4px">OAuth Client ID</label><input id="cfg-gd-clientid" placeholder="xxxxxxxxxx.apps.googleusercontent.com" oninput="saveCfg()" style="width:100%;background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;color:var(--text);outline:none;font-family:monospace;box-sizing:border-box"></div>
+      </div>
+      <div style="margin-top:12px;font-size:11px;color:var(--text3);line-height:1.7">
+        In <b style="color:var(--text2)">Google Cloud Console → APIs & Services → Credentials</b>:<br>
+        1. Create OAuth 2.0 Client ID (Web application)<br>
+        2. Add Authorized JS origin: <code style="background:var(--bg4);padding:1px 5px;border-radius:3px" id="redirect-uri-gd"></code><br>
+        3. Enable <b style="color:var(--text2)">Google Drive API</b> for your project<br>
+        4. Scopes: <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">drive.file</code> <code style="background:var(--bg4);padding:1px 5px;border-radius:3px">drive.readonly</code>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+      <button class="btn primary" onclick="applyConfig()">✓ Apply Config</button>
+      <button class="btn ms" onclick="loadFromGlobalDB()">🔄 Load Database Config</button>
+      <button class="btn ms" onclick="saveToGlobalDB()">💾 Save Database Config</button>
+      <button class="btn" onclick="exportConfig()">⬇ Export</button>
+      <button class="btn" onclick="importConfig()">⬆ Import</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- content -->
+</div><!-- main -->
+</div><!-- app -->
+
+<!-- TASK MODAL -->
+<div class="overlay" id="taskOverlay">
+<div class="modal">
+  <h2>New Task <button onclick="closeTaskModal()">✕</button></h2>
+  <div class="frow"><label>Title</label><input id="t-title" placeholder="Task title"></div>
+  <div class="frow"><label>Description</label><textarea id="t-desc" rows="2" placeholder="Brief description..."></textarea></div>
+  <div class="form-grid">
+    <div class="frow"><label>Priority</label><select id="t-priority"><option value="h">High</option><option value="m" selected>Medium</option><option value="l">Low</option></select></div>
+    <div class="frow"><label>Status</label><select id="t-status"><option value="scheduled">Scheduled</option><option value="inprogress">In Progress</option><option value="overdue">Overdue</option><option value="done">Done</option></select></div>
+    <div class="frow"><label>Assignee</label><select id="t-assignee"><option value="AM">Ahmad M</option><option value="SR">Sara R</option><option value="JK">James K</option><option value="LT">Lena T</option></select></div>
+    <div class="frow"><label>Due Date</label><input type="date" id="t-due"></div>
+  </div>
+  <div class="frow"><label>Tag</label><input id="t-tag" placeholder="e.g. Frontend, Bug, Design"></div>
+  <div class="frow"><label>Linked File (optional)</label>
+    <select id="t-file"><option value="">— none —</option></select>
+  </div>
+  <div class="faction">
+    <button class="btn" onclick="closeTaskModal()">Cancel</button>
+    <button class="btn primary" onclick="createTask()">Create Task</button>
+  </div>
+</div>
+</div>
+
+<!-- NEW FOLDER MODAL -->
+<div class="overlay" id="folderOverlay">
+<div class="modal" style="width:340px">
+  <h2>New Folder <button onclick="document.getElementById('folderOverlay').classList.remove('show')">✕</button></h2>
+  <div class="frow"><label>Folder Name</label><input id="folder-name" placeholder="My Folder"></div>
+  <div class="frow"><label>Create in</label>
+    <select id="folder-dest">
+      <option value="ms">SharePoint / OneDrive</option>
+      <option value="gd">Google Drive</option>
+    </select>
+  </div>
+  <div class="faction">
+    <button class="btn" onclick="document.getElementById('folderOverlay').classList.remove('show')">Cancel</button>
+    <button class="btn primary" onclick="createFolderAPI()">Create</button>
+  </div>
+</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-ico"></span><span id="toast-msg"></span></div>
+
+<script src="js/database.js"></script>
+<script>
+// ─── CONFIG ─────────────────────────────────────────────────────────────────
+let CFG = {
+  msClientId: '',
+  msTenantId: 'common',
+  msSite: '',
+  gdClientId: '',
+};
+
+function saveCfg(){
+  CFG.msClientId  = document.getElementById('cfg-ms-clientid').value.trim();
+  CFG.msTenantId  = document.getElementById('cfg-ms-tenantid').value.trim() || 'common';
+  CFG.msSite      = document.getElementById('cfg-ms-site').value.trim();
+  CFG.gdClientId  = document.getElementById('cfg-gd-clientid').value.trim();
+  
+  // Save to DB and localStorage fallback
+  localStorage.setItem('erp_drive_cfg', JSON.stringify(CFG));
+  if(window.DB){
+    DB.putSetting({id: 'erp_drive_cfg', ...CFG});
+  }
+}
+async function loadCfg(){
+  // Try DB first
+  if(window.DB){
+    try {
+      const dbCfg = await DB.getSetting('erp_drive_cfg');
+      if (dbCfg) {
+          CFG = Object.assign(CFG, dbCfg);
+      } else {
+          // Fallback to localStorage
+          const s = localStorage.getItem('erp_drive_cfg');
+          if(s) { try{ CFG = Object.assign(CFG, JSON.parse(s)); }catch(e){} }
+      }
+    } catch(err) {
+      console.warn("DB config load error", err);
+    }
+  } else {
+      const s = localStorage.getItem('erp_drive_cfg');
+      if(s) { try{ CFG = Object.assign(CFG, JSON.parse(s)); }catch(e){} }
+  }
+  
+  document.getElementById('cfg-ms-clientid').value = CFG.msClientId||'';
+  document.getElementById('cfg-ms-tenantid').value = CFG.msTenantId||'';
+  document.getElementById('cfg-ms-site').value      = CFG.msSite||'';
+  document.getElementById('cfg-gd-clientid').value  = CFG.gdClientId||'';
+  const base = location.origin + location.pathname;
+  document.getElementById('redirect-uri-ms').textContent = base;
+  document.getElementById('redirect-uri-gd').textContent = base;
+}
+function applyConfig(){
+  saveCfg();
+  initMSAL();
+  initGIS();
+  toast('Config saved & applied','ok');
+}
+function exportConfig(){
+  const a=document.createElement('a');
+  a.href='data:application/json,'+encodeURIComponent(JSON.stringify(CFG,null,2));
+  a.download='scrumdrive-config.json';a.click();
+}
+function importConfig(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=async e=>{
+    const txt=await e.target.files[0].text();
+    try{CFG=Object.assign(CFG,JSON.parse(txt));loadCfg();saveCfg();applyConfig();toast('Config imported','ok');}
+    catch{toast('Invalid config file','err');}
+  };inp.click();
+}
+
+async function loadFromGlobalDB() {
+    await loadCfg(); // Pulls from DB
+    initMSAL();
+    initGIS();
+    toast('Config loaded from Global Database', 'ok');
+}
+
+function saveToGlobalDB() {
+    saveCfg(); // Pushes to DB
+    toast('Config saved to Global Database', 'ok');
+}
+
+// ─── MICROSOFT MSAL ──────────────────────────────────────────────────────────
+let msalApp = null;
+let msAccessToken = null;
+let msAccount = null;
+const MS_SCOPES = ['Files.ReadWrite', 'Sites.ReadWrite.All', 'User.Read'];
+
+function initMSAL(retries){
+  if(!CFG.msClientId){return;}
+  // msal-browser loads asynchronously — retry up to 20 times (2 s total)
+  if(typeof window.msal === 'undefined'){
+    retries = (retries||0) + 1;
+    if(retries > 20){ console.error('MSAL library failed to load after retries'); toast('MSAL library could not be loaded. Check your network or CDN access.','err'); return; }
+    setTimeout(()=>initMSAL(retries), 100);
+    return;
+  }
+  try{
+    msalApp = new msal.PublicClientApplication({
+      auth:{
+        clientId: CFG.msClientId,
+        authority: `https://login.microsoftonline.com/${CFG.msTenantId}`,
+        redirectUri: location.origin + location.pathname,
+      },
+      cache:{cacheLocation:'localStorage',storeAuthStateInCookie:false}
+    });
+    msalApp.handleRedirectPromise().then(resp=>{
+      if(resp && resp.accessToken){ msTokenReceived(resp); }
+      else {
+        const accounts = msalApp.getAllAccounts();
+        if(accounts.length){ msAccount=accounts[0]; msAcquireToken(); }
+      }
+    }).catch(e=>{
+      console.error('MSAL redirect',e);
+      if(e && e.message && e.message.includes('AADSTS9002326')) {
+        alert("Azure Configuration Error:\n\nCross-origin token redemption is blocked because your Microsoft Client ID is configured as a 'Web' application.\n\nPlease go to Microsoft Entra ID (Azure Portal) -> App Registrations -> Authentication, and add a 'Single-page application' (SPA) platform with your Redirect URI.");
+      }
+    });
+  }catch(e){ console.error('MSAL init',e); }
+}
+
+function msSignIn(){
+  if(!CFG.msClientId){ switchPanel('config'); toast('Enter your Microsoft Client ID in Config first','info'); return; }
+  if(!msalApp){ initMSAL(); }
+  // Wait for msalApp to be ready (async MSAL load + init)
+  let waited = 0;
+  const trySignIn = ()=>{
+    if(!msalApp){
+      if(waited++ < 30){ setTimeout(trySignIn, 100); }
+      else { toast('Microsoft login library failed to initialize. Check console for details.','err'); }
+      return;
+    }
+    msalApp.loginRedirect({ scopes: MS_SCOPES }).catch(e=>{
+      if(e && e.message && e.message.includes('AADSTS9002326')) {
+        alert("Azure Configuration Error:\n\nPlease go to Microsoft Entra ID (Azure Portal) -> App Registrations -> Authentication, and add a 'Single-page application' (SPA) platform.");
+      }
+      toast('MS sign-in failed: '+e.message,'err');
+    });
+  };
+  trySignIn();
+}
+function msAcquireToken(){
+  if(!msalApp||!msAccount)return;
+  msalApp.acquireTokenSilent({scopes:MS_SCOPES, account:msAccount})
+    .then(msTokenReceived)
+    .catch(()=>msalApp.acquireTokenRedirect({scopes:MS_SCOPES}));
+}
+function msTokenReceived(resp){
+  msAccessToken = resp.accessToken;
+  msAccount = resp.account || msalApp.getAllAccounts()[0];
+  const name = msAccount?.name||msAccount?.username||'MS User';
+  document.getElementById('ms-pill').classList.add('connected');
+  document.getElementById('ms-label').textContent = '✓ '+name.split(' ')[0];
+  document.getElementById('ms-chip-dot').textContent='🟢';
+  document.getElementById('ms-chip-txt').textContent='Connected as '+name;
+  document.getElementById('ms-chip-status').className='status-chip chip-ok';
+  document.getElementById('ms-signout').style.display='inline-flex';
+  document.getElementById('ms-load-btn').style.display='inline-flex';
+  document.getElementById('ms-tree-section').style.display='block';
+  toast('Microsoft connected as '+name,'ok');
+  loadMSDriveRoot();
+}
+function msSignOut(){
+  msAccessToken=null; msAccount=null;
+  document.getElementById('ms-pill').classList.remove('connected');
+  document.getElementById('ms-label').textContent='Sign in MS';
+  document.getElementById('ms-chip-dot').textContent='⚪';
+  document.getElementById('ms-chip-txt').textContent='Not connected';
+  document.getElementById('ms-chip-status').className='status-chip chip-no';
+  document.getElementById('ms-signout').style.display='none';
+  document.getElementById('ms-load-btn').style.display='none';
+  document.getElementById('ms-tree-section').style.display='none';
+  document.getElementById('ms-tree').innerHTML='';
+  if(msalApp) msalApp.logout();
+}
+
+// ─── MICROSOFT GRAPH API ────────────────────────────────────────────────────
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+async function msGraph(endpoint, method='GET', body=null, isBlob=false){
+  if(!msAccessToken) throw new Error('Not authenticated with Microsoft');
+  const opts = {
+    method,
+    headers:{ Authorization:`Bearer ${msAccessToken}`, 'Content-Type':'application/json' }
+  };
+  if(body) opts.body = (body instanceof Blob || body instanceof ArrayBuffer) ? body : JSON.stringify(body);
+  if(body instanceof Blob || body instanceof ArrayBuffer) delete opts.headers['Content-Type'];
+  const r = await fetch(GRAPH+endpoint, opts);
+  if(!r.ok){
+    const e = await r.json().catch(()=>({error:{message:r.statusText}}));
+    throw new Error(e?.error?.message || r.statusText);
+  }
+  if(isBlob) return r.blob();
+  if(r.status===204) return null;
+  return r.json();
+}
+
+// Navigation state
+let msCurrentFolder = null; // { id, name, driveId }
+let msNavStack = [];
+
+async function loadMSDriveRoot(){
+  try{
+    showLoader(true);
+    // Get OneDrive root + SharePoint drives
+    const me = await msGraph('/me/drive/root/children?$select=id,name,folder,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl');
+    msCurrentFolder = {id:'root', name:'OneDrive', driveId:'me'};
+    msNavStack = [{id:'root', name:'OneDrive', driveId:'me'}];
+    renderMSFiles(me.value);
+    buildMSSidebarTree();
+    updateBreadcrumb();
+    showLoader(false);
+  }catch(e){
+    showLoader(false);
+    toast('Graph API: '+e.message,'err');
+  }
+}
+
+async function loadMSFolder(driveId, itemId, name){
+  try{
+    showLoader(true);
+    const endpoint = driveId==='me'
+      ? `/me/drive/items/${itemId}/children?$select=id,name,folder,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl`
+      : `/drives/${driveId}/items/${itemId}/children?$select=id,name,folder,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl`;
+    const data = await msGraph(endpoint);
+    msCurrentFolder = {id:itemId, name, driveId};
+    msNavStack.push({id:itemId, name, driveId});
+    renderMSFiles(data.value);
+    updateBreadcrumb();
+    showLoader(false);
+  }catch(e){ showLoader(false); toast('Load folder: '+e.message,'err'); }
+}
+
+function renderMSFiles(items){
+  activeSource = 'ms';
+  allFiles = items.map(item=>({
+    id: item.id,
+    name: item.name,
+    isFolder: !!item.folder,
+    size: item.size ? fmtSize(item.size) : '',
+    modified: item.lastModifiedDateTime ? new Date(item.lastModifiedDateTime).toLocaleDateString() : '',
+    downloadUrl: item['@microsoft.graph.downloadUrl']||null,
+    source:'ms',
+    raw: item,
+  }));
+  renderFileGrid(allFiles);
+  populateTaskFileSelect();
+}
+
+async function buildMSSidebarTree(){
+  const tree = document.getElementById('ms-tree');
+  tree.innerHTML = '<div class="sidebar-item" onclick="loadMSDriveRoot()">💾 OneDrive</div>';
+  // Try SharePoint drives
+  if(CFG.msSite){
+    try{
+      const enc = encodeURIComponent(CFG.msSite);
+      const site = await msGraph(`/sites/${enc}`);
+      const drives = await msGraph(`/sites/${site.id}/drives`);
+      drives.value.forEach(d=>{
+        const el = document.createElement('div');
+        el.className='sidebar-item';
+        el.textContent='📂 '+d.name;
+        el.onclick=()=>loadSPDrive(d.id, d.name);
+        tree.appendChild(el);
+      });
+    }catch(e){ console.warn('SP drives',e); }
+  }
+}
+
+async function loadSPDrive(driveId, name){
+  try{
+    showLoader(true);
+    const data = await msGraph(`/drives/${driveId}/root/children?$select=id,name,folder,file,size,lastModifiedDateTime`);
+    msCurrentFolder = {id:'root-sp', name, driveId};
+    msNavStack=[{id:'root-sp', name, driveId}];
+    renderMSFiles(data.value);
+    updateBreadcrumb();
+    showLoader(false);
+  }catch(e){ showLoader(false); toast(e.message,'err'); }
+}
+
+// DOWNLOAD via Graph
+async function downloadMSFile(file){
+  try{
+    toast('Preparing download…','info');
+    let url = file.downloadUrl;
+    if(!url){
+      const endpoint = `/me/drive/items/${file.id}?$select=@microsoft.graph.downloadUrl`;
+      const d = await msGraph(endpoint);
+      url = d['@microsoft.graph.downloadUrl'];
+    }
+    if(url){ const a=document.createElement('a');a.href=url;a.download=file.name;a.click(); }
+    else{ toast('Download URL not available','err'); }
+  }catch(e){ toast('Download failed: '+e.message,'err'); }
+}
+
+// UPLOAD to Graph
+async function uploadMSFile(fileObj, targetFolder){
+  const maxSimple = 4*1024*1024; // 4MB simple upload limit
+  const fid = targetFolder?.id||'root';
+  const driveId = targetFolder?.driveId||'me';
+  const endpoint = driveId==='me'
+    ? `/me/drive/${fid==='root'?'root':('items/'+fid)}:/${encodeURIComponent(fileObj.name)}:/content`
+    : `/drives/${driveId}/${fid.includes('root')?'root':('items/'+fid)}:/${encodeURIComponent(fileObj.name)}:/content`;
+
+  if(fileObj.size <= maxSimple){
+    const buf = await fileObj.arrayBuffer();
+    await msGraph(endpoint,'PUT',buf);
+  } else {
+    // Upload session for large files
+    const sessionEndpoint = driveId==='me'
+      ? `/me/drive/${fid==='root'?'root':('items/'+fid)}:/${encodeURIComponent(fileObj.name)}:/createUploadSession`
+      : `/drives/${driveId}/${fid.includes('root')?'root':('items/'+fid)}:/${encodeURIComponent(fileObj.name)}:/createUploadSession`;
+    const session = await msGraph(sessionEndpoint,'POST',{item:{'@microsoft.graph.conflictBehavior':'replace'}});
+    const uploadUrl = session.uploadUrl;
+    const chunkSize = 5*1024*1024;
+    let start=0;
+    while(start<fileObj.size){
+      const end=Math.min(start+chunkSize, fileObj.size);
+      const chunk=fileObj.slice(start,end);
+      await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${start}-${end-1}/${fileObj.size}`,'Content-Length':`${end-start}`},body:chunk});
+      start=end;
+    }
+  }
+}
+
+// CREATE FOLDER via Graph
+async function createMSFolder(name, parentFolder){
+  const fid = parentFolder?.id||'root';
+  const driveId = parentFolder?.driveId||'me';
+  const endpoint = driveId==='me'
+    ? `/me/drive/${fid==='root'?'root':('items/'+fid)}/children`
+    : `/drives/${driveId}/${fid.includes('root')?'root':('items/'+fid)}/children`;
+  await msGraph(endpoint,'POST',{name, folder:{}, '@microsoft.graph.conflictBehavior':'fail'});
+}
+
+// DELETE via Graph
+async function deleteMSFile(file){
+  const driveId = msCurrentFolder?.driveId||'me';
+  const endpoint = driveId==='me' ? `/me/drive/items/${file.id}` : `/drives/${driveId}/items/${file.id}`;
+  await msGraph(endpoint,'DELETE');
+}
+
+// ─── GOOGLE DRIVE API v3 (GIS + GAPI) ───────────────────────────────────────
+let gdToken = null;
+let gdTokenClient = null;
+let gapiLoaded = false;
+let gdCurrentFolder = { id:'root', name:'My Drive' };
+let gdNavStack = [];
+
+function loadGDScripts(){
+  if(!CFG.gdClientId) return;
+  // Load GIS
+  if(!document.getElementById('gis-script')){
+    const s=document.createElement('script');s.id='gis-script';
+    s.src='https://accounts.google.com/gsi/client';
+    s.onload=()=>initGIS();
+    document.head.appendChild(s);
+  }
+  // Load GAPI
+  if(!document.getElementById('gapi-script')){
+    const s=document.createElement('script');s.id='gapi-script';
+    s.src='https://apis.google.com/js/api.js';
+    s.onload=()=>{
+      gapi.load('client',async()=>{
+        await gapi.client.init({});
+        await gapi.client.load('https://www.googleapis.com/discovery/v1/apis/drive/v3/rest');
+        gapiLoaded=true;
+      });
+    };
+    document.head.appendChild(s);
+  }
+}
+
+function initGIS(){
+  if(!CFG.gdClientId||typeof google==='undefined') return;
+  gdTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CFG.gdClientId,
+    scope: 'https://www.googleapis.com/auth/drive',
+    callback: (resp)=>{
+      if(resp.error){ toast('Google sign-in error: '+resp.error,'err'); return; }
+      gdToken = resp.access_token;
+      const exp=Date.now()+resp.expires_in*1000;
+      gdTokenExpiry=exp;
+      gdConnected();
+    }
+  });
+}
+
+let gdTokenExpiry=0;
+function gdSignIn(){
+  if(!CFG.gdClientId){ switchPanel('config'); toast('Enter your Google Client ID in Config first','info'); return; }
+  loadGDScripts();
+  if(!gdTokenClient){ setTimeout(gdSignIn,800); return; }
+  if(gdToken && Date.now()<gdTokenExpiry){ gdConnected(); return; }
+  gdTokenClient.requestAccessToken({prompt:'consent'});
+}
+function gdConnected(){
+  document.getElementById('gd-pill').classList.add('connected');
+  document.getElementById('gd-label').textContent='✓ Google';
+  document.getElementById('gd-chip-dot').textContent='🟢';
+  document.getElementById('gd-chip-txt').textContent='Connected';
+  document.getElementById('gd-chip-status').className='status-chip chip-ok';
+  document.getElementById('gd-signout').style.display='inline-flex';
+  document.getElementById('gd-load-btn').style.display='inline-flex';
+  document.getElementById('gd-tree-section').style.display='block';
+  buildGDSidebar();
+  toast('Google Drive connected','ok');
+  loadGDRoot();
+}
+function gdSignOut(){
+  if(gdToken) google.accounts.oauth2.revoke(gdToken,()=>{});
+  gdToken=null;
+  document.getElementById('gd-pill').classList.remove('connected');
+  document.getElementById('gd-label').textContent='Sign in Google';
+  document.getElementById('gd-chip-dot').textContent='⚪';
+  document.getElementById('gd-chip-txt').textContent='Not connected';
+  document.getElementById('gd-chip-status').className='status-chip chip-no';
+  document.getElementById('gd-signout').style.display='none';
+  document.getElementById('gd-load-btn').style.display='none';
+  document.getElementById('gd-tree-section').style.display='none';
+}
+
+// ─── GOOGLE DRIVE API CALLS ─────────────────────────────────────────────────
+async function gdFetch(path, method='GET', body=null, params={}, rawBody=false){
+  if(!gdToken) throw new Error('Not authenticated with Google');
+  const url = new URL('https://www.googleapis.com'+path);
+  Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
+  const opts={method,headers:{Authorization:'Bearer '+gdToken}};
+  if(body){
+    if(rawBody){ opts.body=body; }
+    else{ opts.body=JSON.stringify(body); opts.headers['Content-Type']='application/json'; }
+  }
+  const r=await fetch(url,opts);
+  if(!r.ok){ const e=await r.json().catch(()=>({error:{message:r.statusText}})); throw new Error(e?.error?.message||r.statusText); }
+  if(r.status===204||r.headers.get('content-length')==='0') return null;
+  return r.json();
+}
+
+async function loadGDRoot(){
+  try{
+    showLoader(true);
+    gdCurrentFolder={id:'root',name:'My Drive'};
+    gdNavStack=[{id:'root',name:'My Drive'}];
+    await loadGDFolder('root','My Drive', false);
+    showLoader(false);
+  }catch(e){ showLoader(false); toast('Drive: '+e.message,'err'); }
+}
+
+async function loadGDFolder(folderId, name, push=true){
+  try{
+    showLoader(true);
+    const data = await gdFetch('/drive/v3/files', 'GET', null, {
+      q: `'${folderId}' in parents and trashed=false`,
+      fields: 'files(id,name,mimeType,size,modifiedTime,parents,webContentLink,webViewLink)',
+      pageSize: '100',
+      orderBy: 'folder,name'
+    });
+    if(push){ gdNavStack.push({id:folderId,name}); }
+    gdCurrentFolder={id:folderId,name};
+    activeSource='gd';
+    allFiles = data.files.map(f=>({
+      id:f.id,
+      name:f.name,
+      isFolder:f.mimeType==='application/vnd.google-apps.folder',
+      size:f.size?fmtSize(parseInt(f.size)):'',
+      modified:f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString():'',
+      downloadUrl:f.webContentLink||null,
+      viewUrl:f.webViewLink||null,
+      mimeType:f.mimeType,
+      source:'gd',
+      raw:f,
+    }));
+    renderFileGrid(allFiles);
+    updateBreadcrumb();
+    populateTaskFileSelect();
+    showLoader(false);
+  }catch(e){ showLoader(false); toast('GD folder: '+e.message,'err'); }
+}
+
+async function downloadGDFile(file){
+  if(file.mimeType && file.mimeType.startsWith('application/vnd.google-apps')){
+    // Export Google Docs formats
+    const exportMap={
+      'application/vnd.google-apps.document':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.google-apps.spreadsheet':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.google-apps.presentation':'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    };
+    const mime=exportMap[file.mimeType]||'application/pdf';
+    const r=await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}/export?mimeType=${encodeURIComponent(mime)}`,{headers:{Authorization:'Bearer '+gdToken}});
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  } else {
+    const r=await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,{headers:{Authorization:'Bearer '+gdToken}});
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+}
+
+async function uploadGDFile(fileObj, parentId){
+  const meta={name:fileObj.name,parents:[parentId||gdCurrentFolder.id]};
+  const form=new FormData();
+  form.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
+  form.append('file',fileObj);
+  const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{
+    method:'POST',
+    headers:{Authorization:'Bearer '+gdToken},
+    body:form
+  });
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function createGDFolder(name, parentId){
+  return gdFetch('/drive/v3/files','POST',{
+    name,mimeType:'application/vnd.google-apps.folder',
+    parents:[parentId||gdCurrentFolder.id]
+  });
+}
+
+async function deleteGDFile(file){
+  await gdFetch('/drive/v3/files/'+file.id,'DELETE');
+}
+
+async function buildGDSidebar(){
+  const tree=document.getElementById('gd-tree');
+  tree.innerHTML='<div class="sidebar-item" onclick="loadGDRoot()">📀 My Drive</div>';
+  try{
+    const shared=await gdFetch('/drive/v3/files','GET',null,{
+      q:"sharedWithMe=true and trashed=false and mimeType='application/vnd.google-apps.folder'",
+      fields:'files(id,name)',pageSize:'20'
+    });
+    shared.files.forEach(f=>{
+      const el=document.createElement('div');el.className='sidebar-item';
+      el.textContent='📂 '+f.name;el.onclick=()=>loadGDFolder(f.id,f.name);
+      tree.appendChild(el);
+    });
+  }catch(e){}
+}
+
+// ─── UNIFIED FILE RENDERING ─────────────────────────────────────────────────
+let allFiles = [];
+let activeSource = null;
+
+const EXT_ICON={
+  folder:'📁',pdf:'📄',doc:'📝',docx:'📝',xls:'📊',xlsx:'📊',
+  pptx:'📑',ppt:'📑',png:'🖼',jpg:'🖼',jpeg:'🖼',gif:'🖼',
+  mp4:'🎬',mov:'🎬',mp3:'🎵',zip:'🗜',rar:'🗜',txt:'📃',
+  csv:'📊',js:'💾',ts:'💾',py:'💾',html:'🌐',css:'🎨',
+  'vnd.google-apps.document':'📝','vnd.google-apps.spreadsheet':'📊',
+  'vnd.google-apps.presentation':'📑','vnd.google-apps.folder':'📁',
+};
+
+function getIcon(file){
+  if(file.isFolder) return '📁';
+  if(file.mimeType){
+    const sub=file.mimeType.split('/').pop();
+    if(EXT_ICON[sub]) return EXT_ICON[sub];
+    if(file.mimeType.startsWith('image/')) return '🖼';
+    if(file.mimeType.startsWith('video/')) return '🎬';
+    if(file.mimeType.startsWith('audio/')) return '🎵';
+  }
+  const ext=file.name.split('.').pop().toLowerCase();
+  return EXT_ICON[ext]||'📄';
+}
+
+function renderFileGrid(items){
+  const grid=document.getElementById('filesGrid');
+  const empty=document.getElementById('files-empty');
+  if(!items.length && allFiles.length===0){ empty.style.display='block'; grid.innerHTML=''; return; }
+  empty.style.display='none';
+  grid.innerHTML=items.map(f=>`
+    <div class="file-card" draggable="true" ondragstart="fileDragStart(event,'${f.id}')"
+      ondblclick="${f.isFolder?`openFolder('${f.id}','${escapeQ(f.name)}')`:''}"
+      id="fc-${f.id}">
+      <div class="factions">
+        ${!f.isFolder?`<div class="fact" onclick="event.stopPropagation();downloadFileUI('${f.id}')" title="Download">⬇</div>`:''}
+        <div class="fact" onclick="event.stopPropagation();deleteFileUI('${f.id}')" title="Delete">🗑</div>
+        ${!f.isFolder?`<div class="fact" onclick="event.stopPropagation();attachFileToTask('${f.id}')" title="Attach to task">🔗</div>`:''}
+      </div>
+      <div class="file-ico">${getIcon(f)}</div>
+      <div class="file-name">${f.name}</div>
+      <div class="file-meta">${f.size||'Folder'}</div>
+      <div class="file-meta">${f.modified}</div>
+      <span class="src-badge ${f.source==='ms'?'src-ms':'src-gd'}">${f.source==='ms'?'SharePoint':'Google Drive'}</span>
+    </div>
+  `).join('');
+}
+
+function escapeQ(s){ return (s||'').replace(/'/g,"\\'"); }
+
+function openFolder(id, name){
+  if(activeSource==='ms') loadMSFolder(msCurrentFolder?.driveId||'me', id, name);
+  else if(activeSource==='gd') loadGDFolder(id, name);
+}
+
+function downloadFileUI(id){
+  const f=allFiles.find(x=>x.id===id);
+  if(!f){toast('File not found','err');return;}
+  toast('Downloading '+f.name+'…','info');
+  if(f.source==='ms') downloadMSFile(f);
+  else downloadGDFile(f);
+}
+
+async function deleteFileUI(id){
+  const f=allFiles.find(x=>x.id===id);
+  if(!f||!confirm('Delete "'+f.name+'"?'))return;
+  try{
+    if(f.source==='ms') await deleteMSFile(f);
+    else await deleteGDFile(f);
+    allFiles=allFiles.filter(x=>x.id!==id);
+    renderFileGrid(allFiles);
+    toast('Deleted '+f.name,'ok');
+  }catch(e){ toast('Delete failed: '+e.message,'err'); }
+}
+
+function attachFileToTask(id){
+  const f=allFiles.find(x=>x.id===id);
+  if(!f)return;
+  toast('Attached '+f.name+' (select task to link)','info');
+}
+
+// UPLOAD HANDLER
+async function handleFileInput(e){ await uploadFiles(Array.from(e.target.files)); }
+async function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('over');
+  await uploadFiles(Array.from(e.dataTransfer.files));
+}
+
+async function uploadFiles(files){
+  if(!files.length)return;
+  if(!activeSource&&!msAccessToken&&!gdToken){ toast('Sign in to a drive first','info'); return; }
+  const src = activeSource||( msAccessToken?'ms':'gd');
+  const results=[];
+  for(const f of files){
+    try{
+      toast('Uploading '+f.name+'…','info');
+      if(src==='ms'){ await uploadMSFile(f, msCurrentFolder); }
+      else { await uploadGDFile(f, gdCurrentFolder.id); }
+      results.push({success:true,name:f.name});
+    }catch(e){ results.push({success:false,name:f.name,err:e.message}); }
+  }
+  const ok=results.filter(r=>r.success).length;
+  const fail=results.filter(r=>!r.success);
+  if(ok) toast(`${ok} file(s) uploaded`,'ok');
+  if(fail.length) toast('Failed: '+fail.map(f=>f.name).join(', '),'err');
+  // Refresh
+  if(src==='ms') loadMSFolder(msCurrentFolder.driveId, msCurrentFolder.id, msCurrentFolder.name);
+  else loadGDFolder(gdCurrentFolder.id, gdCurrentFolder.name, false);
+}
+
+// FILE DRAG WITHIN MANAGER
+let draggingFileId=null;
+function fileDragStart(e,id){ draggingFileId=id; e.dataTransfer.setData('fileId',id); }
+
+// SEARCH
+let searchTimer=null;
+function searchFiles(){
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{
+    const q=document.getElementById('searchInput').value.toLowerCase();
+    if(!q){ renderFileGrid(allFiles); return; }
+    renderFileGrid(allFiles.filter(f=>f.name.toLowerCase().includes(q)));
+  },300);
+}
+
+// BREADCRUMB
+function updateBreadcrumb(){
+  const bc=document.getElementById('breadcrumb');
+  const stack = activeSource==='ms' ? msNavStack : gdNavStack;
+  bc.innerHTML = stack.map((s,i)=>{
+    if(i===stack.length-1) return `<span style="color:var(--text)">${s.name}</span>`;
+    return `<span onclick="navBreadcrumb(${i},'${activeSource}')">${s.name}</span><span class="sep"> › </span>`;
+  }).join('');
+}
+
+function navBreadcrumb(idx, src){
+  if(src==='ms'){
+    const item = msNavStack[idx];
+    msNavStack = msNavStack.slice(0,idx+1);
+    loadMSFolder(item.driveId, item.id, item.name);
+    msNavStack = msNavStack.slice(0,idx+1);
+  } else if(src==='gd'){
+    const item = gdNavStack[idx];
+    gdNavStack = gdNavStack.slice(0,idx+1);
+    loadGDFolder(item.id, item.name, false);
+  }
+}
+
+// FOLDER CREATION
+function newFolderDialog(){
+  document.getElementById('folderOverlay').classList.add('show');
+}
+async function createFolderAPI(){
+  const name=document.getElementById('folder-name').value.trim();
+  const dest=document.getElementById('folder-dest').value;
+  if(!name)return;
+  try{
+    if(dest==='ms'){ await createMSFolder(name, msCurrentFolder); loadMSFolder(msCurrentFolder.driveId,msCurrentFolder.id,msCurrentFolder.name); }
+    else { await createGDFolder(name, gdCurrentFolder.id); loadGDFolder(gdCurrentFolder.id,gdCurrentFolder.name,false); }
+    document.getElementById('folderOverlay').classList.remove('show');
+    toast('Folder "'+name+'" created','ok');
+  }catch(e){ toast('Create folder: '+e.message,'err'); }
+}
+
+// RECENT / STARRED / SHARED
+async function loadRecent(el){
+  setActiveNav(el);
+  if(msAccessToken){
+    try{
+      showLoader(true);
+      const data=await msGraph('/me/drive/recent?$select=id,name,folder,file,size,lastModifiedDateTime,@microsoft.graph.downloadUrl&$top=20');
+      activeSource='ms'; msNavStack=[{id:'recent',name:'Recent',driveId:'me'}];
+      renderMSFiles(data.value); updateBreadcrumb(); showLoader(false);
+    }catch(e){ showLoader(false); toast(e.message,'err'); }
+  } else if(gdToken){
+    try{
+      showLoader(true);
+      const d=await gdFetch('/drive/v3/files','GET',null,{q:'trashed=false',orderBy:'viewedByMeTime desc',pageSize:'20',fields:'files(id,name,mimeType,size,modifiedTime,webContentLink)'});
+      activeSource='gd'; gdNavStack=[{id:'recent',name:'Recent'}];
+      allFiles=d.files.map(f=>({id:f.id,name:f.name,isFolder:f.mimeType==='application/vnd.google-apps.folder',size:f.size?fmtSize(parseInt(f.size)):'',modified:new Date(f.modifiedTime).toLocaleDateString(),downloadUrl:f.webContentLink,mimeType:f.mimeType,source:'gd',raw:f}));
+      renderFileGrid(allFiles); updateBreadcrumb(); showLoader(false);
+    }catch(e){ showLoader(false); toast(e.message,'err'); }
+  } else { toast('Sign in to a drive first','info'); }
+}
+
+async function loadStarred(el){
+  setActiveNav(el);
+  if(gdToken){
+    try{
+      showLoader(true);
+      const d=await gdFetch('/drive/v3/files','GET',null,{q:'starred=true and trashed=false',fields:'files(id,name,mimeType,size,modifiedTime,webContentLink)'});
+      activeSource='gd'; gdNavStack=[{id:'starred',name:'Starred'}];
+      allFiles=d.files.map(f=>({id:f.id,name:f.name,isFolder:f.mimeType==='application/vnd.google-apps.folder',size:f.size?fmtSize(parseInt(f.size)):'',modified:new Date(f.modifiedTime).toLocaleDateString(),downloadUrl:f.webContentLink,mimeType:f.mimeType,source:'gd',raw:f}));
+      renderFileGrid(allFiles); updateBreadcrumb(); showLoader(false);
+    }catch(e){ showLoader(false); toast(e.message,'err'); }
+  } else { toast('Sign in to Google Drive for starred files','info'); }
+}
+
+async function loadShared(el){
+  setActiveNav(el);
+  if(gdToken){
+    try{
+      showLoader(true);
+      const d=await gdFetch('/drive/v3/files','GET',null,{q:'sharedWithMe=true and trashed=false',fields:'files(id,name,mimeType,size,modifiedTime,webContentLink)',pageSize:'50'});
+      activeSource='gd'; gdNavStack=[{id:'shared',name:'Shared with me'}];
+      allFiles=d.files.map(f=>({id:f.id,name:f.name,isFolder:f.mimeType==='application/vnd.google-apps.folder',size:f.size?fmtSize(parseInt(f.size)):'',modified:new Date(f.modifiedTime).toLocaleDateString(),downloadUrl:f.webContentLink,mimeType:f.mimeType,source:'gd',raw:f}));
+      renderFileGrid(allFiles); updateBreadcrumb(); showLoader(false);
+    }catch(e){ showLoader(false); toast(e.message,'err'); }
+  } else { toast('Sign in to Google Drive','info'); }
+}
+
+function setActiveNav(el){
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── SCRUM BOARD ─────────────────────────────────────────────────────────────
+const AV_COLORS={AM:'#4f8ef7',SR:'#a78bfa',JK:'#3ecf8e',LT:'#f59e0b'};
+let tasks=[];
+let currentJobNo = '';
+let dragTaskId=null;
+
+async function initProjectSelect(){
+    if(!window.DB) return;
+    const projects = await DB.getAllProjects();
+    const sel = document.getElementById('projectSelect');
+    projects.forEach(p => {
+        sel.innerHTML += `<option value="${p.jobNo}">${p.jobNo} - ${p.clientName}</option>`;
+    });
+}
+
+async function loadProjectTasks(){
+    currentJobNo = document.getElementById('projectSelect').value;
+    if(window.DB) {
+        if(currentJobNo) {
+            const data = await DB.getScrumData(currentJobNo);
+            tasks = data?.tasks || [];
+        } else {
+            const data = await DB.getScrumBoardData();
+            tasks = data.scrumData.tasks || [];
+        }
+    }
+    renderBoard();
+}
+
+async function syncScrumTasksUI() {
+    await loadProjectTasks();
+    toast('Tasks synchronized with Global Database', 'ok');
+}
+
+async function saveTasksToDB(){
+    if(window.DB) {
+        if(currentJobNo) {
+            await DB.putScrumData({ jobNo: currentJobNo, tasks: tasks });
+        } else {
+            const tByJob = {};
+            tasks.forEach(t => {
+                const job = t.jobNo || 'General';
+                if(!tByJob[job]) tByJob[job] = [];
+                tByJob[job].push(t);
+            });
+            for(const [job, arr] of Object.entries(tByJob)){
+                await DB.putScrumData({ jobNo: job, tasks: arr });
+            }
+        }
+        const syncLabel = document.getElementById('sync-status');
+        if(syncLabel) {
+            syncLabel.style.display = 'inline-flex';
+            setTimeout(()=>syncLabel.style.display='none', 2000);
+        }
+    }
+}
+
+function renderBoard(){
+  ['scheduled','inprogress','overdue','done'].forEach(col=>{
+    const list=tasks.filter(t=>{
+        let ts = (t.status || '').toLowerCase();
+        if(col === 'scheduled') return ts === 'scheduled' || ts === 'up next' || ts === 'to do';
+        if(col === 'inprogress') return ts === 'inprogress' || ts === 'in progress';
+        if(col === 'done') return ts === 'done';
+        if(col === 'overdue') return ts === 'overdue';
+        return false;
+    });
+    document.getElementById('body-'+col).innerHTML=list.map(taskHTML).join('');
+    document.getElementById('hdr-'+col).textContent=list.length;
+  });
+  
+  const cntS = tasks.filter(t=>{ let ts=(t.status||'').toLowerCase(); return ts==='scheduled'||ts==='up next'||ts==='to do'; }).length;
+  const cntP = tasks.filter(t=>{ let ts=(t.status||'').toLowerCase(); return ts==='inprogress'||ts==='in progress'; }).length;
+  const cntO = tasks.filter(t=>{ let ts=(t.status||'').toLowerCase(); return ts==='overdue'; }).length;
+  const cntD = tasks.filter(t=>{ let ts=(t.status||'').toLowerCase(); return ts==='done'; }).length;
+  
+  document.getElementById('cnt-s').textContent=cntS;
+  document.getElementById('cnt-p').textContent=cntP;
+  document.getElementById('cnt-o').textContent=cntO;
+  document.getElementById('cnt-d').textContent=cntD;
+}
+
+function taskHTML(t){
+  const priority = t.pri || 'm';
+  const pl={h:'ph',m:'pm',l:'pl'}[priority];
+  const plabel={h:'High',m:'Med',l:'Low'}[priority];
+  const today=new Date().toISOString().split('T')[0];
+  const dueDate = t.dueDate || t.due || '';
+  const isDone = (t.status||'').toLowerCase() === 'done';
+  const isOverdue = dueDate && dueDate < today && !isDone;
+  const pc = isDone ? 'var(--green)' : isOverdue ? 'var(--red)' : 'var(--blue)';
+  const flink=t.files&&t.files.length?`<span style="font-size:10px;color:var(--text3)">📎${t.files.length}</span>`:'';
+  
+  const title = t.name || t.title || 'Untitled Task';
+  const desc = t.desc || '';
+  const assigneeName = t.assigneeName || t.assigneeId || t.av || 'U';
+  const avatarText = typeof assigneeName === 'string' ? assigneeName.slice(0,2).toUpperCase() : 'U';
+  const department = t.department || t.tag || 'Task';
+  const progress = t.prog || 0;
+  // Display jobNo badge if in "All Projects"
+  const jobBadge = !currentJobNo && t.jobNo ? `<span style="font-size:9px;background:var(--bg3);padding:1px 4px;border-radius:3px;margin-left:4px">${t.jobNo}</span>` : '';
+
+  return `<div class="task-card" draggable="true" ondragstart="startDrag(event,'${t.id}')" ondragend="this.classList.remove('dragging')" id="tc-${t.id}">
+    <div class="task-hdr"><span class="task-id">${t.id}${jobBadge}</span><span class="pbadge ${pl}">${plabel}</span></div>
+    <div class="task-title">${title}</div>
+    <div class="task-desc">${desc}</div>
+    <div class="task-footer">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="av" style="background:${AV_COLORS[assigneeName]||AV_COLORS[t.av]||'#888'}" title="${assigneeName}">${avatarText}</div>
+        ${flink}
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <span class="task-tag">${department}</span>
+        <span class="task-due ${isOverdue?'ov':''}">📅 ${dueDate}</span>
+      </div>
+    </div>
+    <div class="prog"><div class="prog-fill" style="width:${progress}%;background:${pc}"></div></div>
+  </div>`;
+}
+
+function startDrag(e,id){
+  dragTaskId=id;
+  setTimeout(()=>{ const el=document.getElementById('tc-'+id); if(el)el.classList.add('dragging'); },0);
+}
+function dropTask(e,col){
+  e.preventDefault();
+  document.getElementById('body-'+col).classList.remove('drag-over');
+  if(dragTaskId){ 
+    const t=tasks.find(x=>String(x.id)===String(dragTaskId)); 
+    if(t){ 
+      // Map to Design Center status formats for continuity
+      t.status = col === 'scheduled' ? 'To Do' : col === 'inprogress' ? 'In Progress' : col === 'done' ? 'Done' : 'Overdue';
+      renderBoard(); 
+      toast('Moved to '+col,'ok'); 
+      saveTasksToDB();
+    } 
+    dragTaskId=null; 
+  }
+}
+
+function openTaskModal(){
+  document.getElementById('taskOverlay').classList.add('show');
+  document.getElementById('t-due').value=new Date().toISOString().split('T')[0];
+  populateTaskFileSelect();
+}
+function closeTaskModal(){ document.getElementById('taskOverlay').classList.remove('show'); }
+
+function populateTaskFileSelect(){
+  const sel=document.getElementById('t-file');
+  if(!sel)return;
+  sel.innerHTML='<option value="">— none —</option>'+
+    allFiles.filter(f=>!f.isFolder).map(f=>`<option value="${f.id}">${f.name} (${f.source==='ms'?'SP':'GD'})</option>`).join('');
+}
+
+function createTask(){
+  const title=document.getElementById('t-title').value.trim();
+  if(!title){ toast('Enter a title','info'); return; }
+  const fileId=document.getElementById('t-file').value;
+  const selectAssignee = document.getElementById('t-assignee');
+  const t={
+    id: 'T-' + Date.now().toString().slice(-6),
+    name: title,
+    title: title,
+    desc: document.getElementById('t-desc').value,
+    pri: document.getElementById('t-priority').value,
+    status: document.getElementById('t-status').value === 'scheduled' ? 'To Do' : document.getElementById('t-status').value === 'inprogress' ? 'In Progress' : 'Done',
+    assigneeId: selectAssignee.value,
+    assigneeName: selectAssignee.options[selectAssignee.selectedIndex].text,
+    av: selectAssignee.value,
+    department: document.getElementById('t-tag').value||'Task',
+    tag: document.getElementById('t-tag').value||'Task',
+    dueDate: document.getElementById('t-due').value||new Date().toISOString().split('T')[0],
+    due: document.getElementById('t-due').value||new Date().toISOString().split('T')[0],
+    prog: 0,
+    files: fileId?[fileId]:[],
+    jobNo: currentJobNo || 'General'
+  };
+  tasks.push(t); renderBoard(); closeTaskModal();
+  document.getElementById('t-title').value='';
+  document.getElementById('t-desc').value='';
+  document.getElementById('t-tag').value='';
+  saveTasksToDB();
+  toast('Task created','ok');
+}
+
+// ─── UTILITIES ───────────────────────────────────────────────────────────────
+function fmtSize(b){
+  if(!b)return'';
+  if(b<1024)return b+'B';
+  if(b<1048576)return(b/1024).toFixed(1)+' KB';
+  if(b<1073741824)return(b/1048576).toFixed(1)+' MB';
+  return(b/1073741824).toFixed(2)+' GB';
+}
+
+function showLoader(on){
+  document.getElementById('files-loader').classList.toggle('show',on);
+}
+
+let toastTimer=null;
+function toast(msg, type='info'){
+  const el=document.getElementById('toast');
+  const ico={ok:'✅',err:'❌',info:'ℹ️'};
+  document.getElementById('toast-ico').textContent=ico[type]||'ℹ️';
+  document.getElementById('toast-msg').textContent=msg;
+  el.className='toast show '+type;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+function switchPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async ()=>{
+  await initProjectSelect();
+  await loadCfg();
+  initMSAL();
+  if(CFG.gdClientId) loadGDScripts();
+  await loadProjectTasks();
+  document.getElementById('files-empty').style.display='block';
+});
+</script>
+</body>
+</html>

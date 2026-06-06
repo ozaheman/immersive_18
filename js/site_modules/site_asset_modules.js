@@ -131,7 +131,7 @@ export const StatusModule = {
 
     async render(jobNo, container) {
         if (!container) return;
-        const siteData = await window.DB.getSiteData(jobNo);
+        const siteData = (await window.DB.getSiteData(jobNo)) || { status: 'Not Started', progress: 0, lastUpdate: 'N/A' };
         const containerTarget = document.getElementById('project-status-container');
         if (containerTarget) {
             containerTarget.innerHTML = `

@@ -233,3 +233,5 @@ const SAMPLE_PROJECT_TEMPLATES = {
         "constructionCostRate": 200
     }
 };
+
+window.SAMPLE_PROJECT_TEMPLATES = SAMPLE_PROJECT_TEMPLATES;

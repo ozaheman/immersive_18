@@ -2,9 +2,196 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
 
     // --- Template Helper Functions ---
     const getLetterheadHeaderHtml = () => `<div class="preview-header-image"><img src="${LOGO_BASE64}" alt="Company Letterhead"></div>`;
-    const getCommonHeader = (dateStr) => `<p style="text-align:right; padding: 0 10mm;">${dateStr}</p>`;
+    const getCommonHeader = (dateStr, jobNo = '', revNo = '') => {
+        const refStr = jobNo ? `Ref: ${jobNo}${revNo ? `-R${revNo}` : ''}` : '';
+        return `
+        <div style="display: flex; justify-content: space-between; padding: 0 10mm; align-items: flex-end; margin-bottom: 5px; font-size: 10pt;">
+            <div style="text-align: left; font-weight: bold;">${refStr}</div>
+            <div style="text-align: right;">${dateStr}</div>
+        </div>`;
+    };
     const getCommonFooter = () => `<div class="preview-footer">P.O. BOX 341763, DUBAI, U.A.E. Tel. 04262336, E-mail: projects@immersive.ae<br>Website: www.immersiveec.ae</div>`;
     const formatCurrency = (num) => new Intl.NumberFormat('en-US').format(Math.round(num || 0));
+
+    const getFormattedText = (templateString = '', data = {}) => {
+        const visits = data.scope?.supervisionVisits || '4';
+        const fee = data.scope?.additionalSupervisionFee || '1000';
+        const area = String(data.area ? (data.area === 'Other' ? data.otherArea || '' : data.area) : 'dubai').toLowerCase();
+
+        let authoritySet = CONTENT.AREA_AUTHORITY_NAMES.default;
+        for (const key in CONTENT.AREA_AUTHORITY_NAMES) {
+            if (area.includes(key)) {
+                authoritySet = CONTENT.AREA_AUTHORITY_NAMES[key];
+                break;
+            }
+        }
+
+        return templateString
+            .replace(/{supervisionVisits}/g, visits)
+            .replace(/{additionalSupervisionFee}/g, fee)
+            .replace(/{main_authority_short}/g, authoritySet.main_authority_short)
+            .replace(/{main_authority_long}/g, authoritySet.main_authority_long)
+            .replace(/{civil_defense}/g, authoritySet.civil_defense)
+            .replace(/{electricity_water}/g, authoritySet.electricity_water)
+            .replace(/{designDuration}/g, formatDuration(data.designDuration))
+            .replace(/{constructionDuration}/g, formatDuration(data.constructionDuration));
+    };
+
+    const formatDuration = (val) => {
+        const num = parseFloat(val) || 0;
+        if (num > 0 && num < 1.0) {
+            return `${Math.ceil(num * 30)} Days`;
+        }
+        return `${val} Months`;
+    };
+
+    const getPageBreakHtml = (sectionId, data) => {
+        const pagingMode = document.getElementById('pdf-paging-mode')?.value || 'auto';
+        const isUserForced = data.pageBreaks?.[sectionId];
+        
+        // Default sections that get an auto-break in "auto" mode
+        const autoSections = ['2', '4', '8', 'timeSpan', 'paymentTerms', 'termsConditions', 'signatures'];
+        
+        if (isUserForced || (pagingMode === 'auto' && autoSections.includes(sectionId))) {
+            const label = isUserForced ? 'Manual' : 'Auto';
+            return `<div class="auto-page-break" style="page-break-before: always; border-top: 1px dashed #2196F3; margin: 20px 0; padding-top: 5px; color: #2196F3; font-size: 10px; text-align: center;">(${label} Page Break)</div>`;
+        }
+        return '';
+    };
+
+    const renderRecursiveScope = (sectionId, scopeData, data, options = {}) => {
+        const { isBrief = false, parentCounter = null, level = 0 } = options;
+        const definitions = CONTENT.SCOPE_DEFINITIONS[sectionId] || [];
+        const selectedItems = definitions.filter(item => scopeData?.[sectionId]?.[item.id]);
+
+        if (selectedItems.length === 0 && !scopeData?.[sectionId]?.additional) return '';
+
+        let itemsHtml = '';
+        selectedItems.forEach((item, index) => {
+            // Check for inline override
+            const briefOverride = data.scope?.[sectionId]?.overridesData?.[item.id];
+            const detailedOverride = data.scope?.[sectionId]?.detailedOverridesData?.[item.id];
+            let rawText = isBrief ? (briefOverride || item.brief) : (detailedOverride || item.detailed || item.brief);
+            let text = getFormattedText(rawText, data);
+            
+            // Replace generic "others" with custom text if provided
+            if (rawText.toLowerCase().includes('others') && data.scope?.[sectionId]?.othersData?.[item.id]) {
+                const customText = data.scope[sectionId].othersData[item.id];
+                text = text.replace(/others/i, `<b>${customText}</b>`);
+            }
+
+            // Add details if they exist for this item
+            if (data.scope?.[sectionId]?.detailsData?.[item.id]) {
+                const details = data.scope[sectionId].detailsData[item.id];
+                text += ` <span style="font-style: italic; color: #555;">(Details: ${details})</span>`;
+            }
+
+            // Clean WYSIWYG <p> tags so they don't break numbering lines
+            //let cleanedText = text.trim();
+           // cleanedText = cleanedText.replace(/<\/p>\s*<p[^>]*>/gi, '<br><br>').replace(/<\/?p[^>]*>/gi, '').trim();
+           // cleanedText = cleanedText.replace(/^(?:<(?:b|strong)[^>]*>)?\s*[A-Za-z0-9\.\-\•\*]+\s*(?:<\/(?:b|strong)>)?\s*/i, '');
+           let cleanedText = text.trim();
+
+            // Enforce multi-level numbering/alphabet list hierarchy dynamically
+            let prefix = '';
+            if (level === 0) {
+                prefix = `<b>${index + 1}. </b>`;
+            } else if (level === 1) {
+                const currentParent = parentCounter !== null ? parentCounter : 1;
+                prefix = `<b>${currentParent}.${index + 1} </b>`;
+            } else if (level >= 2) {
+                const getAlphaChar = (idx) => String.fromCharCode((idx % 26) + 97);
+                prefix = `<b>${getAlphaChar(index)}. </b>`;
+            }
+            
+            text = `${prefix}${cleanedText}`;
+
+            const subHtml = renderRecursiveScope(item.id, scopeData, data, { 
+                isBrief, 
+                level: level + 1,
+                parentCounter: level === 0 ? (index + 1) : parentCounter
+            });
+            
+            const hasMarker = text.match(/<b>[A-Z]\\.\\s+/) || text.match(/^[a-z]\\.\\s+/);
+            const showBullets = !hasMarker && (!isBrief || data.scope?.useBulletsForBrief);
+            const liMargin = showBullets ? '20px' : '0';
+            
+            const isTextBold = cleanedText.startsWith('<b>') || cleanedText.startsWith('<strong>');
+            const fwStyle = isTextBold ? 'font-weight: bold;' : 'font-weight: normal;';
+            
+            let bulletOrPrefix = prefix;
+            if (showBullets && !prefix) bulletOrPrefix = '•';
+
+            if (bulletOrPrefix) {
+                // Table layout guarantees perfect hanging indents and stable top/baseline heights across long strings
+                itemsHtml += `
+                <table style="width: 100%; border: none; margin-bottom: 5px; border-collapse: collapse; table-layout: auto;">
+                    <tr style="${fwStyle}">
+                        <td style="vertical-align: top; width: 1%; white-space: nowrap; padding: 0; padding-right: 8px; padding-left: ${liMargin};">${bulletOrPrefix}</td>
+                        <td style="vertical-align: top; padding: 0;">${cleanedText}${subHtml ? `<div style="margin-top: 5px;">${subHtml}</div>` : ''}</td>
+                    </tr>
+                </table>`;
+            } else {
+                itemsHtml += `<div style="${fwStyle} margin-bottom: 5px; margin-left: ${liMargin};">${cleanedText}${subHtml ? `<div style="margin-top: 5px;">${subHtml}</div>` : ''}</div>`;
+            }
+        });
+        
+        if (scopeData?.[sectionId]?.additional) {
+            const lines = scopeData[sectionId].additional.replace(/\r\n/g, '\n').split('\n');
+            let additionalIdx = selectedItems.length + 1;
+
+            lines.forEach((line) => {
+                if (line.trim() === '') {
+                    itemsHtml += `<div style="height: 8px; list-style: none;"></div>`;
+                    return;
+                }
+
+                const prefixMatch = line.match(/^(\\s*)([•\\-\\*]\\s*|[a-zA-Z]+[\\.\\)]\\s*|\\d+[\\.\\)]\\s*)(.*)$/);
+                
+                if (prefixMatch && prefixMatch[2]) {
+                    const indent = prefixMatch[1] || '';
+                    const customPrefix = prefixMatch[2].trim();
+                    const content = prefixMatch[3] || '';
+                    
+                    const isAdditionalTextBold = content.trim().startsWith('<b>') || content.trim().startsWith('<strong>');
+                    const addFwStyle = isAdditionalTextBold ? 'font-weight: bold;' : 'font-weight: normal;';
+                    // We assume level 1 equivalent manual indent
+                    itemsHtml += `
+                        <table style="width: 100%; border: none; margin-bottom: 5px; border-collapse: collapse; table-layout: auto;">
+                            <tr style="${addFwStyle}">
+                                <td style="vertical-align: top; width: 1%; white-space: nowrap; padding: 0; padding-right: 8px; padding-left: 20px;"><b>${customPrefix}</b></td>
+                                <td style="vertical-align: top; padding: 0;">${content}</td>
+                            </tr>
+                        </table>
+                    `;
+                } else {
+                    const isAdditionalTextBold = line.trim().startsWith('<b>') || line.trim().startsWith('<strong>');
+                    const addFwStyle = isAdditionalTextBold ? 'font-weight: bold;' : 'font-weight: normal;';
+                    const prefix = parentCounter ? `<b>${parentCounter}.${additionalIdx++} </b>` : '';
+                    
+                    if (prefix) {
+                        itemsHtml += `
+                            <table style="width: 100%; border: none; margin-bottom: 4px; border-collapse: collapse; table-layout: auto;">
+                                <tr style="${addFwStyle}">
+                                    <td style="vertical-align: top; width: 1%; white-space: nowrap; padding: 0; padding-right: 8px;">${prefix}</td>
+                                    <td style="vertical-align: top; padding: 0;">${line}</td>
+                                </tr>
+                            </table>
+                        `;
+                    } else {
+                        itemsHtml += `<div style="${addFwStyle} margin-bottom: 4px;">${line}</div>`;
+                    }
+                }
+            });
+        }
+        
+        // MODIFICATION: Add pasted text if it exists at this section level
+        if (data.scope_pasted_text && level === 0 && (sectionId === '1' || sectionId === 'scope-selection-container')) {
+             itemsHtml += `<li style="list-style: none; margin-top: 15px; padding: 5px 0; border-top: 1px solid #eee; font-style: normal; color: #333; line-height: 1.5; white-space: pre-wrap;">${data.scope_pasted_text}</li>`;
+        }
+
+        return itemsHtml;
+    };
 
     const numberToWords = (num) => {
         const a = [
@@ -56,14 +243,13 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
         return `${finalStr} Only`;
     };
 
-    // --- Reusable Invoice Template (MODIFIED TO MATCH PDF) ---
+    // --- Reusable Invoice Template
     const _invoiceTemplate = (project, invoice, title, isPaid = false, feeDistribution) => {
         if (!invoice) return `<div class="document-preview a4"><h2 style="text-align:center;">${title.toUpperCase()}</h2><p style="text-align:center; color: #888;">No invoice data available to generate this document.</p></div>`;
 
         const dateStr = new Date(invoice.date).toLocaleDateString('en-GB');
         const constructionCost = (project.builtUpArea || 0) * (project.constructionCostRate || 0);
 
-        // --- New Calculations to match PDF logic ---
         const currentIndex = project.invoices ? project.invoices.findIndex(inv => inv.no === invoice.no) : -1;
         const previousInvoices = (currentIndex >= 0) ? project.invoices.slice(0, currentIndex) : (project.invoices || []);
 
@@ -78,16 +264,16 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
         const vatOnThisInvoice = amountOfThisInvoiceNet > 0 ? amountOfThisInvoiceNet * ((project.vatRate || 5) / 100) : 0;
         const totalAmountOfThisInvoice = amountOfThisInvoiceNet + vatOnThisInvoice;
 
-
         const clientDetails = `<strong>${project.clientName || 'N/A'}</strong><br>P.O. Box: ${project.clientPOBox || 'N/A'}<br>Email: ${project.clientEmail || 'N/A'}<br>TRN: ${project.clientTrn || 'N/A'}`;
-        const invoiceDetails = `<strong>${title} No:</strong> ${invoice.no}<br><strong>Date:</strong> ${dateStr}<br><strong>Project:</strong> ${project.projectDescription || 'N/A'}<br><strong>Plot No:</strong> ${project.plotNo || 'N/A'}`;
+        const lpoRefHtml = invoice.lpoRef ? `<br><strong>LPO / OLI Ref:</strong> ${invoice.lpoRef}` : '';
+        const invoiceDetails = `<strong>${title} No:</strong> ${invoice.no}<br><strong>Date:</strong> ${dateStr}<br><strong>Job No:</strong> ${project.jobNo || 'N/A'}<br><strong>Project:</strong> ${project.projectDescription || 'N/A'}<br><strong>Plot No:</strong> ${project.plotNo || 'N/A'}${lpoRefHtml}`;
 
-        const bankDetails = `<div class="bank-details"><b>Bank Account Details for Payment:</b><br>Account Name: ${CONTENT.BANK_DETAILS.name}<br>Bank Name: ${CONTENT.BANK_DETAILS.bank}<br>Account No: ${CONTENT.BANK_DETAILS.ac}<br>IBAN: ${CONTENT.BANK_DETAILS.iban}<br>Swift Code: ${CONTENT.BANK_DETAILS.swift}</div>`;
+        const bankDetails = `<div class="bank-details"><b>Our Account Details:</b><br>Account Name: ${CONTENT.BANK_DETAILS.name}<br>Bank Name: ${CONTENT.BANK_DETAILS.bank}<br>Account No: ${CONTENT.BANK_DETAILS.ac}<br>IBAN: ${CONTENT.BANK_DETAILS.iban}<br>Branch: ${CONTENT.BANK_DETAILS.branch}</div>`;
 
-        let paidStamp = isPaid ? `<div style="position: absolute; top: 250px; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); font-size: 80px; font-weight: bold; color: rgba(0, 128, 0, 0.2); border: 10px solid rgba(0, 128, 0, 0.2); padding: 20px; border-radius: 10px; z-index: 1000; pointer-events: none;">PAID</div>` : '';
+        let paidStamp = isPaid ? `<img src="${PAID_BASE64}" class="paid-stamp" style="position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); width: 220px; z-index: 10000; pointer-events: none; opacity: 0.6; visibility: visible !important;">` : '';
 
         return `
-            <div class="document-preview a4" data-invoice-no="${invoice.no}">
+            <div class="document-preview a4" data-invoice-no="${invoice.no}" data-is-paid="${isPaid}">
                 ${getLetterheadHeaderHtml()}
                 ${paidStamp}
                 <h2 style="text-align:center;">${title.toUpperCase()}</h2>
@@ -99,51 +285,47 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                     </tr>
                 </table>
 
-                <!-- Main Content Table -->
                 <table class="document-table">
                     <thead>
                         <tr>
                             <th>Description</th>
-                            <th style="width: 30%; text-align:right;">Amount (AED)</th>
+                            <th style="width: 30%; text-align:right; padding-right: 80px;">Amount (AED)</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Consultancy Fees - Approximate Project Value ${formatCurrency(constructionCost)} @ ${project.consultancyFeePercentage}%</td>
-                            <td style="text-align:right;">${formatCurrency(feeDistribution.totalConsultancyFee)}</td>
+                            <td>${project.scopeOfWorkTypes?.['AOR Service'] ? `Consultancy Fees for AOR Services - Subtotal` : `Consultancy Fees - Approximate Project Value ${formatCurrency(constructionCost)} @ ${project.consultancyFeePercentage}%`}</td>
+                            <td style="text-align:right; padding-right: 80px;">${formatCurrency(feeDistribution.totalConsultancyFee)}</td>
                         </tr>
                         <tr class="total-row">
-                            <td style="text-align:right;"><strong>Total Fees</strong></td>
-                            <td style="text-align:right;"><strong>${formatCurrency(feeDistribution.totalConsultancyFee)}</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>Total Fees</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(feeDistribution.totalConsultancyFee)}</strong></td>
                         </tr>
                         
                         <tr class="spacer-row"><td colspan="2"></td></tr>
 
-                        <!-- Items for this Invoice -->
-                        ${(invoice.items || []).map(item => `<tr><td>${item.description}</td><td style="text-align:right;">${formatCurrency(item.amount)}</td></tr>`).join('')}
+                        ${(invoice.items || []).map(item => `<tr><td>${item.description}</td><td style="text-align:right; padding-right: 80px;">${formatCurrency(item.amount)}</td></tr>`).join('')}
                     </tbody>
-
-                    <!-- Financial Summary Footer -->
                     <tfoot>
                         <tr>
-                            <td style="text-align:right;"><strong>Total</strong></td>
-                            <td style="text-align:right;"><strong>${formatCurrency(cumulativeThisInvoice)}</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>Total</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(cumulativeThisInvoice)}</strong></td>
                         </tr>
                         <tr>
-                            <td style="text-align:right;">LESS amount received so far</td>
-                            <td style="text-align:right;">(${formatCurrency(totalAmountReceivedSoFar)})</td>
+                            <td style="text-align:right; padding-right: 80px;">LESS amount received so far</td>
+                            <td style="text-align:right; padding-right: 80px;">(${formatCurrency(totalAmountReceivedSoFar)})</td>
                         </tr>
                         <tr class="total-row">
-                            <td style="text-align:right;"><strong>Amount of this invoice</strong></td>
-                            <td style="text-align:right;"><strong>${formatCurrency(amountOfThisInvoiceNet)}</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>Amount of this invoice</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(amountOfThisInvoiceNet)}</strong></td>
                         </tr>
                         <tr>
-                            <td style="text-align:right;">ADD ${project.vatRate || 5}% VAT TRN ${CONTENT.VAT_TRN}</td>
-                            <td style="text-align:right;">${formatCurrency(vatOnThisInvoice)}</td>
+                            <td style="text-align:right; padding-right: 80px;">ADD ${project.vatRate || 5}% VAT TRN ${CONTENT.VAT_TRN}</td>
+                            <td style="text-align:right; padding-right: 80px;">${formatCurrency(vatOnThisInvoice)}</td>
                         </tr>
                         <tr class="total-row">
-                            <td style="text-align:right;"><strong>Total Amount of this invoice</strong></td>
-                            <td style="text-align:right;"><strong>${formatCurrency(totalAmountOfThisInvoice)}</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>Total Amount of this invoice</strong></td>
+                            <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(totalAmountOfThisInvoice)}</strong></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -173,9 +355,13 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             const pd = invoice.paymentDetails;
             const paymentDateStr = new Date(pd.date).toLocaleDateString('en-GB');
 
+            const isPaid = invoice.status === 'Paid';
+            const paidStamp = isPaid ? `<img src="${PAID_BASE64}" class="paid-stamp" style="position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); width: 220px; z-index: 10000; pointer-events: none; opacity: 0.6; visibility: visible !important;">` : '';
+
             return `
-                <div class="document-preview a4">
+                <div class="document-preview a4" data-invoice-no="${invoice.no}" data-is-paid="${isPaid}">
                     ${getLetterheadHeaderHtml()}
+                    ${paidStamp}
                     <h2 style="text-align:center;">PAYMENT RECEIPT</h2>
                     <table class="output-table" style="margin-bottom: 20px;">
                         <tr><th style="width:30%;">Receipt No:</th><td>RCPT-${invoice.no}</td></tr>
@@ -233,24 +419,24 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                             <tr>
                                 <th style="width: 5%;">No.</th>
                                 <th style="width: 65%;">Description</th>
-                                <th style="width: 30%; text-align:right;">Amount (AED)</th>
+                                <th style="width: 30%; text-align:right; padding-right: 80px;">Amount (AED)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
                                 <td>1</td>
                                 <td>Original Contract Value</td>
-                                <td style="text-align:right;">${formatCurrency(certData.totalContractValue)}</td>
+                                <td style="text-align:right; padding-right: 80px;">${formatCurrency(certData.totalContractValue)}</td>
                             </tr>
                             <tr>
                                 <td></td>
                                 <td>Add: Variation Orders (if any)</td>
-                                <td style="text-align:right;">0.00</td>
+                                <td style="text-align:right; padding-right: 80px;">0.00</td>
                             </tr>
                             <tr class="total-row">
                                 <td></td>
                                 <td><strong>Total Contract Value</strong></td>
-                                <td style="text-align:right;"><strong>${formatCurrency(certData.totalContractValue)}</strong></td>
+                                <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(certData.totalContractValue)}</strong></td>
                             </tr>
 
                             <tr class="spacer-row"><td colspan="3"></td></tr>
@@ -258,17 +444,17 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                             <tr>
                                 <td>2</td>
                                 <td>Total Value of Work Done to Date (${certData.workDonePercentage}%)</td>
-                                <td style="text-align:right;">${formatCurrency(certData.workDoneValue)}</td>
+                                <td style="text-align:right; padding-right: 80px;">${formatCurrency(certData.workDoneValue)}</td>
                             </tr>
                             <tr>
                                 <td></td>
                                 <td>Add: Material on Site (if any)</td>
-                                <td style="text-align:right;">0.00</td>
+                                <td style="text-align:right; padding-right: 80px;">0.00</td>
                             </tr>
                             <tr class="total-row">
                                 <td></td>
                                 <td><strong>Gross Value of Work Done</strong></td>
-                                <td style="text-align:right;"><strong>${formatCurrency(certData.workDoneValue)}</strong></td>
+                                <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(certData.workDoneValue)}</strong></td>
                             </tr>
 
                             <tr class="spacer-row"><td colspan="3"></td></tr>
@@ -276,37 +462,37 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                             <tr>
                                 <td>3</td>
                                 <td>Less: Retention (10%)</td>
-                                <td style="text-align:right;">(${formatCurrency(certData.retention)})</td>
+                                <td style="text-align:right; padding-right: 80px;">(${formatCurrency(certData.retention)})</td>
                             </tr>
                             <tr>
                                 <td></td>
                                 <td>Less: Advance Payment Deduction (10%)</td>
-                                <td style="text-align:right;">(${formatCurrency(certData.advanceDeduction)})</td>
+                                <td style="text-align:right; padding-right: 80px;">(${formatCurrency(certData.advanceDeduction)})</td>
                             </tr>
                             <tr>
                                 <td></td>
                                 <td>Less: Amount Previously Certified</td>
-                                <td style="text-align:right;">(${formatCurrency(certData.previouslyCertified)})</td>
+                                <td style="text-align:right; padding-right: 80px;">(${formatCurrency(certData.previouslyCertified)})</td>
                             </tr>
                             <tr class="total-row">
                                 <td></td>
                                 <td><strong>Total for this Invoice</strong></td>
-                                <td style="text-align:right;"><strong>${formatCurrency(certData.totalForInvoice)}</strong></td>
+                                <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(certData.totalForInvoice)}</strong></td>
                             </tr>
                             <tr>
                                 <td></td>
                                 <td>Add: ${project.vatRate || 5}% VAT (TRN: ${CONTENT.VAT_TRN})</td>
-                                <td style="text-align:right;">${formatCurrency(certData.vat)}</td>
+                                <td style="text-align:right; padding-right: 80px;">${formatCurrency(certData.vat)}</td>
                             </tr>
                              <tr>
                                 <td></td>
                                 <td>Add/Less: Round Off</td>
-                                <td style="text-align:right;">${formatCurrency(certData.roundOff)}</td>
+                                <td style="text-align:right; padding-right: 80px;">${formatCurrency(certData.roundOff)}</td>
                             </tr>
                             <tr class="total-row">
                                 <td></td>
                                 <td><strong>NET PAYABLE AMOUNT FOR THIS CERTIFICATE</strong></td>
-                                <td style="text-align:right;"><strong>${formatCurrency(certData.netPayable)}</strong></td>
+                                <td style="text-align:right; padding-right: 80px;"><strong>${formatCurrency(certData.netPayable)}</strong></td>
                             </tr>
                         </tbody>
                     </table>
@@ -324,8 +510,6 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             `;
         },
         paymentCertificatex: (certData, project) => {
-            // This template assumes the base HTML is fetched from a file,
-            // so it only performs the replacements.
             let html = `
         <!DOCTYPE html>
         <html>
@@ -392,149 +576,251 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
         // --- Other Document Functions ---
         briefProposal: (data, feeDistribution) => {
             const scopeOfWork = Object.keys(data.scopeOfWorkTypes || {}).filter(k => data.scopeOfWorkTypes[k]).join(', ');
-            const projectTitle = `${scopeOfWork} of ${data.projectDescription} on Plot No. ${data.plotNo}, ${data.area || 'Dubai, UAE'}.`;
-            let html = getLetterheadHeaderHtml() + getCommonHeader(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+            const defaultProjectTitle = `${scopeOfWork} of ${data.projectDescription} on Plot No. ${data.plotNo}, ${data.area || 'Dubai, UAE'}.`;
+            
+            // Clean object bugs by enforcing string
+            let projectTitle = defaultProjectTitle;
+            if (typeof data.mainProjectDetails === 'string' && data.mainProjectDetails.trim() !== '') {
+                projectTitle = data.mainProjectDetails;
+            }
+            
+            let subjectLine = 'Scope Of Work And Fee Proposal';
+            if (typeof data.mainSubject === 'string' && data.mainSubject.trim() !== '') {
+                subjectLine = data.mainSubject;
+            }
+
+            const dateObj = data.scope?.dateOverride ? new Date(data.scope.dateOverride) : new Date();
+            const dateStr = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            let html = `<div class="document-preview a4-paper-preview">` + getLetterheadHeaderHtml() + getCommonHeader(dateStr, data.jobNo, data.revNo);
 
             html += `<table style="width:100%; margin-bottom: 20px;">
                     <tr><td style="width:80px;"><b>Owner:</b></td><td>${data.clientName}</td></tr>
-                    <tr><td><b>Subject:</b></td><td><b>Scope Of Work And Fee Proposal</b></td></tr>
+                    <tr><td><b>Subject:</b></td><td><b>${subjectLine}</b></td></tr>
                     <tr><td><b>Project:</b></td><td>${projectTitle}</td></tr>
                 </table>
                 <p>Dear Sir,</p>
-                <p>Reference to the above mentioned project our <b>SCOPE OF WORK</b> and <b>FEE Proposal</b> is as follows:</p>
-                <h3>SCOPE OF WORK (SUMMARY):</h3><ol type="A">`;
+                <table style="width:100%; border: none; margin-bottom: 10px; border-collapse: collapse;"><tr>
+                    <td style="padding:0; border:none; vertical-align: baseline; font-size: 16px;">Reference to the above mentioned project our <b>SCOPE OF WORK</b> and <b>FEE Proposal</b> is as follows:</td>
+                </tr></table>
+                <h3>SCOPE OF WORK (SUMMARY):</h3><ol type="A" style="padding-left: 20px;">`;
 
             const sectionTitles = {
-                '1': '1. Study and Design Stage', '2': '2. Preliminary Design Stage', '3': '3. Final Stage', '7': '7. Interior Design Stage', '4': '4. Tender Documents Stage', '5': '5. Supervision Works', '6': "6. Consultant's Duties", '12': '12. BIM Services', '13': '13. BIM - Level of Detail (LOD)', '14': '14. Structural Review & Assessment', '8': '8. Principles of Calculation', '9': "9. The Owner's Obligations", '10': '10. Amendments', '11': '11. Extension of Completion'
+                '1': 'Study and Design Stage',
+                '2': 'Preliminary Design Stage',
+                '3': 'Final Stage',
+                '7': 'Interior Design Stage',
+                '4': 'Tender Documents Stage',
+                '5': 'Supervision Works',
+                '6': "Consultant's Duties",
+                '12': 'BIM Services',
+                '13': 'BIM - Level of Detail (LOD)',
+                '14': 'Structural Review & Assessment',
+                '8': 'Principles of Calculation',
+                '9': "The Owner's Obligations",
+                '10': 'Amendments',
+                '11': 'Extension of Completion'
             };
 
+            let stageCounter = 1;
             for (const sectionId in sectionTitles) {
+                if (sectionId === '5' && feeDistribution.supervisionFeePortion <= 0) {
+                    const hasSelectedItems = data.scope?.['5'] && Object.values(data.scope['5']).some(v => v === true);
+                    if (!hasSelectedItems) continue;
+                }
+
                 if (data.scope && data.scope[sectionId]) {
-                    const selectedItems = (CONTENT.SCOPE_DEFINITIONS[sectionId] || [])
-                        .filter(item => data.scope[sectionId][item.id]);
-
-                    if (selectedItems.length > 0 || data.scope[sectionId].additional) {
-                        let itemsHtml = selectedItems.map(item => `<li>${item.brief}</li>`).join('');
-
-                        if (data.scope[sectionId].additional) {
-                            itemsHtml += `<li>${data.scope[sectionId].additional}</li>`;
-                        }
-
+                    const itemsHtml = renderRecursiveScope(sectionId, data.scope, data, { 
+                        isBrief: true,
+                        parentCounter: stageCounter
+                    });
+                    if (itemsHtml) {
+                        html += getPageBreakHtml(sectionId, data);
                         html += `<li><b>${sectionTitles[sectionId]}</b><ul>${itemsHtml}</ul></li>`;
+                        stageCounter++;
                     }
                 }
             }
 
-            html += `</ol><h3>Time Span:</h3><ul>
-                        <li>Design & Approval: ${data.designDuration} Months from the signing of the Contract Date.</li>
-                        <li>Construction: ${data.constructionDuration} months</li>
-                     </ul>`;
+            // CRITICAL HTML BUG FIX: The original code printed `</ul>` here. 
+            // It MUST be `</ol>` to properly close the tag and reset the browser's baseline map.
+            html += `</ol>`; 
+            
+            html += getPageBreakHtml('timeSpan', data);
+            html += `<h3>Time Span:</h3><ul>
+                         <li>Design & Approval: ${formatDuration(data.designDuration)} from the signing of the Contract Date.</li>`;
 
-            html += `<h3>Fee Proposal:</h3>`;
-            if (data.remunerationType === 'percentage') {
-                const constructionCost = (data.builtUpArea || 0) * (data.constructionCostRate || 0);
-                html += `<p>The total consultancy fee for the above mentioned services will be <b>${data.consultancyFeePercentage}%</b> of the total construction cost. Based on an estimated construction cost of <b>AED ${formatCurrency(constructionCost)}</b>, the estimated consultancy fee is <b>AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/- + VAT</b>.</p>`;
-            } else {
-                html += `<p>The total consultancy fee for the above mentioned services will be a Lump sum of <b>AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/- + VAT</b>.</p>`;
+            if (data.showConstructionPeriodInScope) {
+                html += `<li>Construction: ${formatDuration(data.constructionDuration)}</li>`;
             }
-            html += `<p>This fee is split into <b>Design Fee of AED ${formatCurrency(feeDistribution.designFeePortion)}</b> and <b>Supervision Fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)}</b>.</p>`;
+            html += `</ul>`;
+            html += getPageBreakHtml('feeProposal', data);
+            html += `<h3>Fee Proposal:</h3>`;
+            if (data.showDiscount && (data.discountAmount || 0) > 0) {
+                const netTotal = feeDistribution.totalConsultancyFee - (data.discountAmount || 0);
+                html += `<p>The total consultancy fee for the above mentioned services is <b>AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/-</b>.</p>`;
+                html += `<p>We are pleased to offer an overall discount of <b style="color: #d63031;">AED ${formatCurrency(data.discountAmount)}/-</b>, bringing the net total consultancy fee to <b>AED ${formatCurrency(netTotal)}/- + VAT</b>.</p>`;
+            } else {
+                if (data.remunerationType === 'percentage') {
+                    const constructionCost = (data.builtUpArea || 0) * (data.constructionCostRate || 0);
+                    html += `<p>The total consultancy fee for the above mentioned services will be <b>${data.consultancyFeePercentage}%</b> of the total construction cost. Based on an estimated construction cost of <b>AED ${formatCurrency(constructionCost)}</b>, the estimated consultancy fee is <b>AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/- + VAT</b>.</p>`;
+                } else {
+                    html += `<p>The total consultancy fee for the above mentioned services will be a Lump sum of <b>AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/- + VAT</b>.</p>`;
+                }
+            }
+            if (feeDistribution.supervisionFeePortion > 0) {
+                const showPerc = data.showFeePercentages !== false;
+                const designPerc = showPerc ? ` (${data.designFeeSplit || 60}%)` : '';
+                const supPerc = showPerc ? ` (${100 - (data.designFeeSplit || 60)}%)` : '';
+                html += `<p>This fee is split into <b>Design Fee of AED ${formatCurrency(feeDistribution.designFeePortion)}${designPerc}</b> and <b>Supervision Fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)}${supPerc}</b>.</p>`;
+            } else {
+                html += `<p>This fee is exclusively for Design Services.</p>`;
+            }
 
-            html += `<h4>Payment terms:</h4><h5>Design Stage</h5><table style="width:100%;">`;
+            html += getPageBreakHtml('paymentTerms', data);
+            html += `<h4>Payment terms:</h4><h5>Design Stage</h5><table style="width:100%; border-collapse: collapse; margin-bottom: 15px;">`;
+            const showPerc = data.showFeePercentages !== false;
             feeDistribution.fees.forEach(fee => {
-                html += `<tr><td style="padding-right: 20px;">${fee.text} (${fee.percentage}%)</td><td style="text-align:right;">AED ${formatCurrency(fee.amount)}/-</td></tr>`;
+                const percText = showPerc ? ` (${fee.percentage}%)` : '';
+                html += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px 0;">${fee.text}${percText}</td><td style="text-align:right; font-family: monospace; font-weight: bold; padding-right: 80px;">AED ${formatCurrency(fee.amount)}/-</td></tr>`;
             });
-            html += `</table><h5>Supervision Stage</h5><p>To be paid monthly over ${data.constructionDuration} months at a rate of <b>AED ${formatCurrency(feeDistribution.monthlySupervisionFee)}/month</b>.</p>`;
+            html += `</table>`;
+
+            if (!data.showDiscount || (data.discountAmount || 0) <= 0) {
+                html += `<p style="margin-top: 10px;"><strong>NET TOTAL CONSULTANCY FEE (IN WORDS):</strong> ${numberToWords(feeDistribution.totalConsultancyFee)} (EXCL. VAT)</p>`;
+            }
+
+            if (data.showDiscount && (data.discountAmount || 0) > 0) {
+                const netTotal = feeDistribution.totalConsultancyFee - (data.discountAmount || 0);
+                html += `
+                <div style="margin-top: 15px; border: 1px solid #ddd; padding: 10px; background-color: #fcfcfc; border-radius: 4px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">
+                        <tr>
+                            <td style="padding: 4px 0;">Gross Total Consultancy Fee</td>
+                            <td style="text-align:right; font-family: monospace; padding-right: 80px;">AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/-</td>
+                        </tr>
+                        <tr style="color: #d63031;">
+                            <td style="padding: 4px 0;">Overall Discount Applied</td>
+                            <td style="text-align:right; font-family: monospace; padding-right: 80px;">- AED ${formatCurrency(data.discountAmount)}/-</td>
+                        </tr>
+                        <tr style="border-top: 2.5px double #333; font-weight: bold; font-size: 1.05em;">
+                            <td style="padding: 8px 0;">NET TOTAL CONSULTANCY FEE</td>
+                            <td style="text-align:right; font-family: monospace; padding-right: 80px;">AED ${formatCurrency(netTotal)}/- + VAT</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="padding: 10px 0; font-size: 0.9em; border-top: 1px solid #eee;">
+                                <strong>NET TOTAL CONSULTANCY FEE (IN WORDS):</strong> ${numberToWords(netTotal)} (EXCL. VAT)
+                            </td>
+                        </tr>
+                    </table>
+                </div>`;
+            }
+            if (feeDistribution.supervisionFeePortion > 0) {
+                const durText = data.showConstructionPeriodInScope ? `${data.constructionDuration} months` : 'the construction period';
+                html += `<h5>Supervision Stage</h5><p>To be paid monthly over ${durText} at a rate of <b>AED ${formatCurrency(feeDistribution.monthlySupervisionFee)}/month</b>.</p>`;
+            }
 
             const includedTerms = (CONTENT.BRIEF_PROPOSAL_TERMS || [])
                 .filter(term => data.briefTerms?.[term.id] !== false);
 
             if (includedTerms.length > 0 || data.customBriefTerms) {
+                html += getPageBreakHtml('termsConditions', data);
                 html += `<h3>Terms and Conditions:</h3><ul style="font-size: 0.9em; color: #333;">`;
                 includedTerms.forEach(term => {
-                    const termText = term.text
-                        .replace(/{supervisionVisits}/g, data.scope?.supervisionVisits || '4')
-                        .replace(/{additionalSupervisionFee}/g, data.scope?.additionalSupervisionFee || '1000');
+                    const rawText = data.briefTermsOverrides?.[term.id] || term.text;
+                    const termText = getFormattedText(rawText, data);
                     html += `<li>${termText}</li>`;
                 });
-                // MODIFICATION START: Add custom terms from textarea
                 if (data.customBriefTerms) {
                     const customItems = data.customBriefTerms.split('\n').filter(line => line.trim() !== '').map(line => `<li>${line.trim()}</li>`).join('');
                     html += customItems;
                 }
-                // MODIFICATION END
                 html += `</ul>`;
             }
 
-            html += getCommonFooter();
+            let exclusionsHtml = '';
+            if (data.notes) {
+                CONTENT.NOTES.forEach(item => {
+                    if (data.notes[item.id]) {
+                        const rawText = data.notesOverrides?.[item.id] || item.text;
+                        exclusionsHtml += `<li>${getFormattedText(rawText, data)}</li>`;
+                    }
+                });
+            }
+            if (data.customNotes) {
+                const customExclusions = data.customNotes.split('\n').filter(line => line.trim() !== '').map(line => `<li>${line.trim()}</li>`).join('');
+                exclusionsHtml += customExclusions;
+            }
+            if (exclusionsHtml) {
+                html += `<h3>Exclusions & Special Notes:</h3><ul style="font-size: 0.9em; color: #d63031;">${exclusionsHtml}</ul>`;
+            }
+
+            if (data.scope?.includeSignature) {
+                html += getPageBreakHtml('signatures', data);
+
+                if (data.scope?.signatureFinalNote) {
+                    html += `
+                    <div style="margin-top: 20px; margin-bottom: 20px; font-size: 0.95em; color: #333; line-height: 1.6; white-space: pre-wrap; page-break-inside: avoid;">
+                        ${getFormattedText(data.scope.signatureFinalNote, data)}
+                    </div>`;
+                }
+
+                html += `
+                <div class="signature-area" style="margin-top: 50px; page-break-inside: avoid;">
+                    <p>For</p>
+                    <p><strong>M/s. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</strong></p>
+                    <br><br><br>
+                    <p>Date: ________________</p>
+                    <p style="font-size: 0.8em; margin-top: 10px;">Authorized Signatory</p>
+                </div>`;
+            }
+
+            html += getCommonFooter() + `</div>`;
             return html;
         },
 
         fullAgreement: (data, feeDistribution) => {
-            const dateStr = new Date(data.agreementDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+            const dateObj = data.scope?.dateOverride ? new Date(data.scope.dateOverride) : (data.agreementDate ? new Date(data.agreementDate) : new Date());
+            const dateStr = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+            
             const scopeOfWork = Object.keys(data.scopeOfWorkTypes || {}).filter(k => data.scopeOfWorkTypes[k]).join(', ');
-            const projectTitle = `${scopeOfWork} of ${data.projectDescription} on Plot No. ${data.plotNo}, ${data.area || 'Dubai, UAE'}.`;
+            const defaultProjectTitle = `${scopeOfWork} of ${data.projectDescription} on Plot No. ${data.plotNo}, ${data.area || 'Dubai, UAE'}.`;
+            
+            let projectTitle = defaultProjectTitle;
+            if (typeof data.mainProjectDetails === 'string' && data.mainProjectDetails.trim() !== '') {
+                projectTitle = data.mainProjectDetails;
+            }
 
-            let html = getLetterheadHeaderHtml() + getCommonHeader(dateStr);
+            let html = `<div class="document-preview a4-paper-preview">` + getLetterheadHeaderHtml() + getCommonHeader(dateStr, data.jobNo, data.revNo);
 
             html += `<h3 style="text-align:center;">AGREEMENT FOR THE PROVISION OF CONSULTANCY ENGINEERING SERVICES</h3>
                       <p>This agreement is made and entered into, on <b>${dateStr}</b> by and between:</p>
                       <p><b>${data.clientName.toUpperCase()}</b>, P.O. Box No. <b>${data.clientPOBox}</b>, Dubai, United Arab Emirates (herein after referred to as the "Client" or first party).</p>
-                      <p>AND</p><p><b>M/S. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</b>, of Post Box 281, Dubai, United Arab Emirates (hereinafter referred to as the "CONSULTANT" or the Second party).</p>
-                      <div class="page-break" style="page-break-after: always;"></div>` + getLetterheadHeaderHtml() + getCommonHeader(dateStr) +
+                      <p>AND</p><p><b>M/S. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</b>, of Post Box 341763, Dubai, United Arab Emirates (hereinafter referred to as the "CONSULTANT" or the Second party).</p>
+                      <div class="page-break" style="page-break-after: always;"></div>` 
+                      + 
                 `<h4>The two parties agree as follows:</h4><p>Whereas the first party is desirous to have constructed, completed and maintained ${projectTitle} (hereinafter referred to as the "Project") and has assigned the provision of Consultancy Engineering Services thereof to the second party who accepted the assignment subject to the terms and conditions of this Contract Agreement.</p>`;
 
             const sectionTitles = {
                 '1': 'STUDY AND DESIGN', '2': 'THE PRELIMINARY DESIGN STAGE', '3': 'FINAL STAGE', '7': 'INTERIOR DESIGN', '4': 'TENDER DOCUMENTS PREPARATION STAGE', '5': 'SUPERVISION WORKS', '6': "CONSULTANT'S DUTIES & RESPONSIBILITIES", '12': 'BIM SERVICES', '13': 'BIM - LEVEL OF DETAIL (LOD)', '14': 'STRUCTURAL REVIEW & ASSESSMENT', '8': 'THE PRINCIPLES OF CALCULATION', '9': "THE OWNER'S OBLIGATIONS", '10': 'AMENDMENTS', '11': 'EXTENSION OF COMPLETION PERIOD & SUPERVISION OF CONSULTANT\'S SERVICES'
             };
-            const useBrief = data.scope?.useBrief;
 
             let mainCounter = 0;
             for (const sectionId in sectionTitles) {
+                if (sectionId === '5' && feeDistribution.supervisionFeePortion <= 0) {
+                    const hasSelectedItems = data.scope?.['5'] && Object.values(data.scope['5']).some(v => v === true);
+                    if (!hasSelectedItems) continue;
+                }
+
                 if (data.scope && data.scope[sectionId]) {
-                    const selectedItems = (CONTENT.SCOPE_DEFINITIONS[sectionId] || []).filter(item => data.scope[sectionId][item.id]);
+                    const itemsHtml = renderRecursiveScope(sectionId, data.scope, data, { 
+                        isBrief: data.scope.useBrief, 
+                        parentCounter: null, 
+                        level: 0
+                    });
 
-                    if (selectedItems.length > 0 || data.scope[sectionId].additional) {
+                    if (itemsHtml) {
+                        html += getPageBreakHtml(sectionId, data);
                         mainCounter++;
-                        let itemsHtml = '';
-                        selectedItems.forEach((item, itemIndex) => {
-                            let textToUse = useBrief ? item.brief : item.detailed;
-                            textToUse = textToUse.replace(/<b>\d+\.\d+(\.\w)?\s*/, `<b>${mainCounter}.${itemIndex + 1} `);
-
-                            if (item.id === '3.2') {
-                                const selectedSubItems = (CONTENT.SCOPE_DEFINITIONS['3.2'] || []).filter(subItem => data.scope['3.2']?.[subItem.id]);
-                                if (selectedSubItems.length > 0) {
-                                    let subListHtml = '';
-                                    selectedSubItems.forEach((subItem, subIndex) => {
-                                        let subListText = useBrief ? subItem.brief : subItem.detailed;
-                                        subListText = subListText.replace(/<b>[A-Z]\.\s*/, `<b>${String.fromCharCode(65 + subIndex)}. `)
-                                        subListHtml += `<li>${subListText}</li>`;
-                                    });
-                                    itemsHtml += `<li>${textToUse.replace(/<ol.*<\/ol>/, `<ol type="A">${subListHtml}</ol>`)}</li>`;
-                                } else {
-                                    itemsHtml += `<li>${textToUse.replace(/<ol.*<\/ol>/, '')}</li>`;
-                                }
-                            } else if (item.id === '14.1') { // --- MODIFICATION START ---
-                                const selectedSubItems = (CONTENT.SCOPE_DEFINITIONS['14.1'] || []).filter(subItem => data.scope['14.1']?.[subItem.id]);
-                                if (selectedSubItems.length > 0) {
-                                    let subListHtml = '';
-                                    selectedSubItems.forEach((subItem, subIndex) => {
-                                        let subListText = useBrief ? subItem.brief : subItem.detailed;
-                                        subListText = subListText.replace(/<b>[A-Z]\.\s*/, `<b>${String.fromCharCode(65 + subIndex)}. `);
-                                        subListHtml += `<li>${subListText}</li>`;
-                                    });
-                                    itemsHtml += `<li>${textToUse.replace(/<ol.*<\/ol>/, `<ol type="A">${subListHtml}</ol>`)}</li>`;
-                                } else {
-                                    itemsHtml += `<li>${textToUse.replace(/<ol.*<\/ol>/, '')}</li>`;
-                                }
-                            } else { // --- MODIFICATION END ---
-                                itemsHtml += `<li>${textToUse}</li>`;
-                            }
-                        });
-
-                        if (data.scope[sectionId].additional) {
-                            itemsHtml += `<li><b>${mainCounter}.${selectedItems.length + 1} Additional:</b> ${data.scope[sectionId].additional}</li>`;
-                        }
-
                         html += `<h4>${mainCounter}. ${sectionTitles[sectionId]}</h4><ol type="1" style="list-style-type: none; padding-left: 0;">${itemsHtml}</ol>`;
                     }
                 }
@@ -549,44 +835,162 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             } else {
                 remunerationText = `<p>The Consultants' total remuneration for provision of their services shall be a total <b>Lumpsum of AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/- excluding VAT</b>.</p>`;
             }
-            remunerationText += `<p>This total fee is composed of a <b>Design Fee of AED ${formatCurrency(feeDistribution.designFeePortion)}</b> and a <b>Supervision Fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)}</b>. The due payments shall be made in installments as follows:</p>`
 
+            if (data.showDiscount && (data.discountAmount || 0) > 0) {
+                const netTotal = feeDistribution.totalConsultancyFee - (data.discountAmount || 0);
+                remunerationText += `<p>An overall discount of <b style="color: #d63031;">AED ${formatCurrency(data.discountAmount)}/-</b> has been applied, resulting in a <b>Net Total Consultancy Fee of AED ${formatCurrency(netTotal)}/- excluding VAT</b>.</p>`;
+            }
+            if (feeDistribution.supervisionFeePortion > 0) {
+                const showPerc = data.showFeePercentages !== false;
+                const designPerc = showPerc ? ` (${data.designFeeSplit || 60}%)` : '';
+                const supPerc = showPerc ? ` (${100 - (data.designFeeSplit || 60)}%)` : '';
+                remunerationText += `<p>This total fee is composed of a <b>Design Fee of AED ${formatCurrency(feeDistribution.designFeePortion)}${designPerc}</b> and a <b>Supervision Fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)}${supPerc}</b>. The due payments shall be made in installments as follows:</p>`;
+            } else {
+                remunerationText += `<p>This total fee is exclusively for <b>Design Services</b> and shall be paid in installments as follows:</p>`;
+            }
+
+            html += getPageBreakHtml('paymentTerms', data);
             html += remunerationText;
-            html += `<h5>A. Design Fee Payments</h5><ul style="list-style-type: none; padding-left: 0;">`;
+            html += `<h5>A. Design Fee Payments</h5>
+            <table style="width:100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background-color: #f2f2f2;">
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: left;">Milestone Description</th>
+                        <th style="border: 1px solid #ccc; padding: 10px; text-align: right; width: 220px;">Amount (AED)</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+            const showPerc = data.showFeePercentages !== false;
             feeDistribution.fees.forEach(fee => {
-                html += `<li><b>Payment for ${fee.text} (${fee.percentage}%): AED ${formatCurrency(fee.amount)}/- + VAT</b></li>`;
+                const percText = showPerc ? ` (${fee.percentage}%)` : '';
+                html += `<tr>
+                    <td style="border: 1px solid #ccc; padding: 8px;">Payment for ${fee.text}${percText}</td>
+                    <td style="border: 1px solid #ccc; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; padding-right: 80px;">${formatCurrency(fee.amount)}/-</td>
+                </tr>`;
             });
-            html += `</ul><h5>B. Supervision Fee Payments</h5>`;
-            html += `<p>The supervision fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)} shall be paid in monthly installments of <b>AED ${formatCurrency(feeDistribution.monthlySupervisionFee)}</b> over the ${data.constructionDuration}-month construction period.</p>`;
+            html += `</tbody></table>`;
+            if (!data.showDiscount || (data.discountAmount || 0) <= 0) {
+                html += `<p style="margin-top: 10px;"><strong>NET TOTAL CONSULTANCY FEE (IN WORDS):</strong> ${numberToWords(feeDistribution.totalConsultancyFee)} (EXCL. VAT)</p>`;
+            }
+            if (feeDistribution.supervisionFeePortion > 0 || data.showConstructionPeriodInScope) {
+                html += `<h5>B. Supervision Fee Payments</h5>`;
+                const explicitDur = formatDuration(data.constructionDuration).toLowerCase();
+                const durText = data.showConstructionPeriodInScope ? explicitDur : 'the construction period';
+                
+                if (data.showConstructionPeriodInScope && feeDistribution.supervisionFeePortion <= 0) {
+                    html += `<p>The project construction period is estimated to be ${durText}.</p>`;
+                } else if (feeDistribution.supervisionFeePortion > 0) {
+                    html += `<p>The supervision fee of AED ${formatCurrency(feeDistribution.supervisionFeePortion)} shall be paid in monthly installments of <b>AED ${formatCurrency(feeDistribution.monthlySupervisionFee)}</b> over ${durText}.</p>`;
+                }
+            }
+
+            if (data.showDiscount && (data.discountAmount || 0) > 0) {
+                const netTotal = feeDistribution.totalConsultancyFee - (data.discountAmount || 0);
+                html += `
+                <div class="auto-page-break" style="page-break-before: always; border-top: 1px dashed #2196F3; margin: 20px 0; padding-top: 5px; color: #2196F3; font-size: 10px; text-align: center; display: none;">(Auto Page Break)</div>
+                <div style="margin-top: 20px; border: 1px solid #ddd; padding: 15px; background-color: #fcfcfc; border-radius: 4px; page-break-inside: avoid;">
+                    <h5 style="margin-top: 0;">Financial Summary</h5>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 1.0em;">
+                        <tr>
+                            <td style="padding: 5px 0;">Gross Total Consultancy Fee</td>
+                            <td style="text-align:right; font-family: monospace; font-weight: bold; padding-right: 80px;">AED ${formatCurrency(feeDistribution.totalConsultancyFee)}/-</td>
+                        </tr>
+                        <tr style="color: #d63031;">
+                            <td style="padding: 5px 0;">Overall Discount Applied</td>
+                            <td style="text-align:right; font-family: monospace; padding-right: 80px;">- AED ${formatCurrency(data.discountAmount)}/-</td>
+                        </tr>
+                        <tr style="border-top: 2px solid #333; font-weight: bold; font-size: 1.1em;">
+                            <td style="padding: 10px 0;">NET TOTAL CONSULTANCY FEE (EXCL. VAT)</td>
+                            <td style="text-align:right; font-family: monospace; padding-right: 80px;">AED ${formatCurrency(netTotal)}/-</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="padding: 10px 0; border-top: 1px solid #eee;">
+                                <strong>NET TOTAL CONSULTANCY FEE (IN WORDS):</strong> ${numberToWords(netTotal)} (EXCL. VAT)
+                            </td>
+                        </tr>
+                    </table>
+                </div>`;
+            }
 
             let notesHtml = '';
             if (data.notes) {
                 CONTENT.NOTES.forEach(item => {
-                    if (data.notes[item.id]) notesHtml += `<li>${item.text}</li>`;
+                    if (data.notes[item.id]) {
+                        const rawText = data.notesOverrides?.[item.id] || item.text;
+                        notesHtml += `<li>${getFormattedText(rawText, data)}</li>`;
+                    }
                 });
             }
-            // MODIFICATION START: Add custom notes from textarea
             if (data.customNotes) {
                 const customNoteItems = data.customNotes.split('\n').filter(line => line.trim() !== '').map(line => `<li>${line.trim()}</li>`).join('');
                 notesHtml += customNoteItems;
             }
-            // MODIFICATION END
             if (notesHtml) html += `<p><b>Note:</b></p><ol>${notesHtml}</ol>`;
+
+            const includedTerms = (CONTENT.BRIEF_PROPOSAL_TERMS || [])
+                .filter(term => data.briefTerms?.[term.id] !== false);
+
+            if (includedTerms.length > 0 || data.customBriefTerms) {
+                html += `<div class="auto-page-break" style="page-break-before: always; border-top: 1px dashed #2196F3; margin: 20px 0; padding-top: 5px; color: #2196F3; font-size: 10px; text-align: center; display: none;">(Auto Page Break)</div>
+                <h4>${mainCounter + 2}. TERMS AND CONDITIONS</h4><ul style="font-size: 0.9em; color: #333;">`;
+                includedTerms.forEach(term => {
+                    const rawText = data.briefTermsOverrides?.[term.id] || term.text;
+                    html += `<li>${getFormattedText(rawText, data)}</li>`;
+                });
+                if (data.customBriefTerms) {
+                    data.customBriefTerms.split('\n').filter(line => line.trim() !== '').forEach(line => {
+                        html += `<li>${line.trim()}</li>`;
+                    });
+                }
+                html += `</ul>`;
+                mainCounter++; // Offset following sections
+            }
 
             html += `<h4>${mainCounter + 2}. OWNERSHIP OF DOCUMENTS</h4><p>All technical specifications and other contract documents shall remain the sole property of the Consultant...</p>
                       <h4>${mainCounter + 3}. TERMINATION OF THE CONTRACT AGREEMENT</h4><p>The Owner shall have right to terminate this Contract agreement vide a written notice... On the other hand, the Consultant may terminate this contract agreement vide a written notice to the Owner if the Consultant's due payments were delayed...</p>
                       <h4>${mainCounter + 4}. SETTLEMENT OF DISPUTES</h4><p>All disputes and differences arising the two parties be settled amicably... Both parties shall authorize the Society of Engineers, U.A.E. to appoint a sole arbitrator...</p>
-                      <div class="signature-block">
-                          <div><b>FIRST PARTY:</b><br><br><br>_________________________<br>${data.clientName.toUpperCase()}</div>
-                          <div><b>SECOND PARTY:</b><br><br><br>_________________________<br>M/s. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</div>
-                      </div>` + getCommonFooter();
+                      <div style="margin-top: 50px; display: flex; justify-content: space-between; page-break-inside: avoid;">
+                          <div style="width: 45%; text-align: left;">
+                              <p><b>FIRST PARTY (CLIENT)</b></p>
+                              <div style="height: 80px; border-bottom: 1px solid #000; margin-bottom: 10px;"></div>
+                              <p>Name: ${data.clientName.toUpperCase()}</p>
+                              <p>Date: ________________</p>
+                          </div>
+                          <div style="width: 45%; text-align: left;">
+                              <p><b>SECOND PARTY (CONSULTANT)</b></p>
+                              <div style="height: 80px; border-bottom: 1px solid #000; margin-bottom: 10px;"></div>
+                              <p>M/s. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</p>
+                              <p>Date: ________________</p>
+                          </div>
+                      </div>`;
+
+            if (data.scope?.includeSignature) {
+                if (data.scope?.signatureFinalNote) {
+                    html += `
+                    <div style="margin-top: 20px; margin-bottom: 20px; font-size: 0.95em; color: #333; line-height: 1.6; white-space: pre-wrap; page-break-inside: avoid;">
+                        ${getFormattedText(data.scope.signatureFinalNote, data)}
+                    </div>`;
+                }
+
+                html += `
+                <div class="signature-area" style="margin-top: 40px; padding: 20px; border: 1px solid #eee; page-break-inside: avoid;">
+                    <p>For</p>
+                    <p><strong>M/s. IMMERSIVE ENGINEERING CONSULTANTS L.L.C</strong></p>
+                    <br><br><br>
+                    <p>Date: ________________</p>
+                    <p style="font-size: 0.8em; margin-top: 10px;">Authorized Signatory</p>
+                </div>`;
+            }
+
+            html += getCommonFooter() + `</div>`;
             return html;
         },
 
         assignmentOrder: (data) => {
             const location = data.area || 'Dubai, UAE';
             const scopeOfWork = Object.keys(data.scopeOfWorkTypes || {}).filter(k => data.scopeOfWorkTypes[k]).join(', ');
-            let html = getLetterheadHeaderHtml() + getCommonHeader(new Date(data.agreementDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+            const dateStr = new Date(data.agreementDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            let html = getLetterheadHeaderHtml() + getCommonHeader(dateStr, data.jobNo, data.revNo);
             html += `<h3 style="text-align:center;">ASSIGNMENT ORDER</h3>
                       <p>I, the undersigned <b>${data.clientName.toUpperCase()}</b>, Owner of Plot No. <b>${data.plotNo}</b>, ${location}, do hereby, appoint M/s. IMMERSIVE ENGINEERING CONSULTANTS L.L.C, Post Box No. 281, Dubai, for the required technical studies and the construction of the ${data.projectDescription} on the above mentioned plot, including the preparation of initial designs, and provisional costs of the project.</p>
                       <p>I hereby further authorize the above mentioned Consultants to sign in my name & on my behalf before all Government department all applications / documents necessary for obtaining any data for conducting such studies and obtaining licenses.</p>
@@ -610,6 +1014,7 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             return `
                 <div class="document-preview a4">
                     ${getLetterheadHeaderHtml()}
+                    ${getCommonHeader(new Date().toLocaleDateString('en-GB'), projectData.jobNo, projectData.revNo)}
                     <h2 style="text-align:center;">Tender Package Summary</h2>
                     <table class="output-table" style="margin-bottom: 20px;">
                         <tr><th style="width:25%;">Project:</th><td>${projectData.projectDescription || 'N/A'}</td></tr>
@@ -663,6 +1068,7 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             return `
                 <div class="document-preview a4">
                     ${getLetterheadHeaderHtml()}
+                    ${getCommonHeader(new Date().toLocaleDateString('en-GB'), projectData.jobNo, projectData.revNo)}
                     <h2 style="text-align:center;">Approved Vendor List</h2>
                     <table class="output-table" style="margin-bottom: 20px;">
                         <tr><th style="width:25%;">Project:</th><td>${projectData.projectDescription || 'N/A'}</td></tr>
@@ -683,13 +1089,10 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
             let reportHtml = `
                 <div class="document-preview a4">
                     ${getLetterheadHeaderHtml()}
+                    ${getCommonHeader(new Date().toLocaleDateString('en-GB'), project.jobNo, project.revisionNo)}
                     <h2 style="text-align:center;">Project Status Report</h2>
-                    <p style="text-align:center; font-size: 0.9em; color: #555;">
-                        Report Date: ${new Date().toLocaleDateString('en-GB')} | Job No: ${project.jobNo}
-                    </p>
             `;
 
-            // Section: Client Details
             if (selectedSections.includes('clientDetails')) {
                 reportHtml += `
                     <h3>1. Client Details</h3>
@@ -702,7 +1105,6 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                 `;
             }
 
-            // Section: Project Info
             if (selectedSections.includes('projectInfo')) {
                 reportHtml += `
                     <h3>2. Project Information</h3>
@@ -716,7 +1118,6 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                 `;
             }
 
-            // Section: Financials
             if (selectedSections.includes('financials')) {
                 const constructionCost = (project.builtUpArea || 0) * (project.constructionCostRate || 0);
                 const invoices = project.invoices || [];
@@ -731,16 +1132,15 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                 reportHtml += `
                     <h3>3. Financial Summary</h3>
                     <table class="output-table">
-                        <tr><th style="width:30%;">Est. Construction Cost:</th><td>${formatCurrency(constructionCost)}</td></tr>
-                        <tr><th>Total Consultancy Fee:</th><td>${formatCurrency(feeDistribution.totalConsultancyFee)}</td></tr>
-                        <tr><th>Amount Paid to Date:</th><td>${formatCurrency(totalPaid)}</td></tr>
-                        <tr><th>Pending Invoices:</th><td>${formatCurrency(totalPending)}</td></tr>
-                        <tr><th>Future Billings (Est.):</th><td>${formatCurrency(futurePayment)}</td></tr>
+                        <tr><th style="width:35%;">Est. Construction Cost:</th><td style="text-align:right; font-family: monospace;">AED ${formatCurrency(constructionCost)}</td></tr>
+                        <tr><th>Total Consultancy Fee:</th><td style="text-align:right; font-family: monospace;">AED ${formatCurrency(feeDistribution.totalConsultancyFee)}</td></tr>
+                        <tr><th>Amount Paid to Date:</th><td style="text-align:right; font-family: monospace;">AED ${formatCurrency(totalPaid)}</td></tr>
+                        <tr><th>Pending Invoices:</th><td style="text-align:right; font-family: monospace;">AED ${formatCurrency(totalPending)}</td></tr>
+                        <tr><th>Future Billings (Est.):</th><td style="text-align:right; font-family: monospace; font-weight: bold; background-color: #f8f9fa;">AED ${formatCurrency(futurePayment)}</td></tr>
                     </table>
                 `;
             }
 
-            // Section: Schedule & Site Status
             if (selectedSections.includes('schedule')) {
                 const siteStatus = siteData?.status || 'N/A';
                 const siteProgress = siteData?.progress || 0;
@@ -753,7 +1153,6 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
                 `;
             }
 
-            // Section: Scrum Analysis
             if (selectedSections.includes('scrumAnalysis')) {
                 reportHtml += `<h3>5. Design Task Analysis</h3>`;
                 if (scrumData && scrumData.tasks && scrumData.tasks.length > 0) {
@@ -768,7 +1167,6 @@ window.PROJECT_DOCUMENT_TEMPLATES = (() => {
 
                         if (task.status === 'Done' && task.startDate && task.completedDate) {
                             acc[dept].completed++;
-                            // Basic day diff, doesn't account for weekends. For a report, this is often acceptable.
                             const start = new Date(task.startDate);
                             const end = new Date(task.completedDate);
                             const diffTime = Math.abs(end - start);

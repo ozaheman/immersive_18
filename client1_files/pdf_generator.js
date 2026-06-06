@@ -106,7 +106,7 @@ const PDFGenerator = (() => {
                     // --- MODIFICATION END ---
 
                     const headerImgWidth = PAGE_WIDTH - 20;
-                    const headerImgHeight = headerImgWidth * (15.72 / 183.17);
+                    const headerImgHeight = headerImgWidth * (38.177 / 200);
                     doc.addImage(LOGO_BASE64, 'PNG', 10, 8, headerImgWidth, headerImgHeight);
                     
                     doc.setFontSize(9);

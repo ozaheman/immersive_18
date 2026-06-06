@@ -42,3 +42,4 @@ const PRODUCTIVITY_RATES = {
         { id: 'ELECTRICAL_SF', description: 'Electrical Second Fix', rate: 8, unit: 'days', quantitySource: 'fixedDuration', sequence: 121, remarks: 'Fixed duration, not unit-based.' },
     ]
 };
+window.PRODUCTIVITY_RATES = PRODUCTIVITY_RATES;

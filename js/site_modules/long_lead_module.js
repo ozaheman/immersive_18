@@ -23,7 +23,7 @@ export const LongLeadModule = {
         const searchInput = document.getElementById('long-lead-search-input');
         const archiveCheckbox = document.getElementById('long-lead-show-archived');
         
-        const triggerRender = () => { if (context.onUpdate) context.onUpdate('long-lead'); };
+        const triggerRender = () => { if (context.onUpdate) context.onUpdate('long-lead-items'); };
         
         if (searchInput) searchInput.addEventListener('input', triggerRender);
         if (archiveCheckbox) archiveCheckbox.addEventListener('change', triggerRender);
@@ -166,7 +166,7 @@ getReportData: (schedule, boq, longLeadLog = {}) => {
         siteData.longLeadLog[id].archived = !siteData.longLeadLog[id].archived;
         await window.DB.putSiteData(siteData);
         
-        if (context.onUpdate) context.onUpdate('long-lead');
+        if (context.onUpdate) context.onUpdate('long-lead-items');
     },
 
     handleEdit: async (e, context) => {
@@ -189,7 +189,7 @@ getReportData: (schedule, boq, longLeadLog = {}) => {
         
         // Re-render to update calculated fields if necessary
         if (field === 'procurementDays') {
-            if (context.onUpdate) context.onUpdate('long-lead');
+            if (context.onUpdate) context.onUpdate('long-lead-items');
         }
     },
     handleAddLongLeadItem: async (context) => {
@@ -226,7 +226,7 @@ getReportData: (schedule, boq, longLeadLog = {}) => {
         nameInput.value = '';
         daysInput.value = '90';
         requiredInput.value = '';
-        await context.onUpdate('long-lead');
+        await context.onUpdate('long-lead-items');
     }
     /*
     handleEditxx: async (e, context) => {

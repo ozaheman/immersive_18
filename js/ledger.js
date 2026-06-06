@@ -47,12 +47,12 @@ window.LedgerManager = (() => {
     getAccounts().map(a => `<option value="${a}" ${a === selected ? 'selected' : ''}>${a}</option>`).join('');
 
   // ── Add Entry ────────────────────────────────────────────────────────────
-  const addEntry = ({ date, description, account, debit, credit, note = '', archived = false }) => {
+  const addEntry = ({ date, description, account, debit, credit, note = '' }) => {
     debit = parseFloat(debit || 0);
     credit = parseFloat(credit || 0);
     if (!date || !account || (!debit && !credit)) return false;
     const entries = loadEntries();
-    entries.push({ id: uid(), date, description, account, debit, credit, note, archived, createdAt: Date.now() });
+    entries.push({ id: uid(), date, description, account, debit, credit, note, createdAt: Date.now() });
     entries.sort((a, b) => a.date.localeCompare(b.date));
     saveEntries(entries);
     return true;
@@ -60,15 +60,6 @@ window.LedgerManager = (() => {
 
   const deleteEntry = id => {
     saveEntries(loadEntries().filter(e => e.id !== id));
-  };
-
-  const archiveEntry = id => {
-    const entries = loadEntries();
-    const entry = entries.find(e => e.id === id);
-    if (entry) {
-      entry.archived = !entry.archived;
-      saveEntries(entries);
-    }
   };
 
   // ── Filter Entries ───────────────────────────────────────────────────────
@@ -149,7 +140,7 @@ window.LedgerManager = (() => {
   // ────────────────────────
   //  RENDER  (HTML is inline in hr_management.html – just wire events & data)
   // ──────────────────────────────────────────────────────────────────
-  let _state = { search: '', account: '', from: '', to: '', showArchived: false };
+  let _state = { search: '', account: '', from: '', to: '' };
   let _initialized = false;
 
   const render = () => {
@@ -182,9 +173,7 @@ window.LedgerManager = (() => {
       runBalance += e.debit - e.credit;
       totalD += e.debit; totalC += e.credit;
       const balClass = runBalance >= 0 ? 'balance-positive' : 'balance-negative';
-      const rowStyle = e.archived ? 'opacity:0.65; background:#f7f7f7;' : '';
-      const archiveLabel = e.archived ? 'Unarchive' : 'Archive';
-      return `<tr style="${rowStyle}">
+      return `<tr>
               <td style="white-space:nowrap">${e.date}</td>
               <td>${escHtml(e.description)}</td>
               <td><span class="account-badge">${escHtml(e.account)}</span></td>
@@ -192,10 +181,7 @@ window.LedgerManager = (() => {
               <td style="text-align:right; color:#27ae60">${e.credit ? fmt(e.credit) : '—'}</td>
               <td style="text-align:right; font-weight:600" class="${balClass}">${fmt(runBalance)}</td>
               <td style="font-size:0.8em; color:#888">${escHtml(e.note || '')}</td>
-              <td style="white-space:nowrap; display:flex; gap:4px; justify-content:flex-end;">
-                <button class="secondary-button led-archive-btn" data-id="${e.id}" style="padding:3px 8px; font-size:0.8em;">${archiveLabel}</button>
-                <button class="danger-button led-del-btn" data-id="${e.id}" style="padding:3px 8px; font-size:0.8em;">✕</button>
-              </td>
+              <td><button class="danger-button led-del-btn" data-id="${e.id}" style="padding:3px 8px; font-size:0.8em;">✕</button></td>
             </tr>`;
     }).join('');
 
@@ -215,14 +201,6 @@ window.LedgerManager = (() => {
           renderTable();
           renderSummaryCards();
         }
-      });
-    });
-
-    // Archive buttons
-    tbody.querySelectorAll('.led-archive-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        archiveEntry(btn.dataset.id);
-        renderTable();
       });
     });
   };
@@ -301,7 +279,6 @@ window.LedgerManager = (() => {
         debit: document.getElementById('led-debit').value,
         credit: document.getElementById('led-credit').value,
         note: document.getElementById('led-note').value.trim(),
-        archived: false
       });
       if (ok) render();
       else alert('Please fill Date, Account, and at least one of Debit/Credit.');
@@ -329,16 +306,12 @@ window.LedgerManager = (() => {
     document.getElementById('led-filter-to')?.addEventListener('change', e => {
       _state.to = e.target.value; renderTable();
     });
-    document.getElementById('led-show-archived')?.addEventListener('change', e => {
-      _state.showArchived = e.target.checked; renderTable();
-    });
     document.getElementById('led-clear-filters')?.addEventListener('click', () => {
-      _state = { search: '', account: '', from: '', to: '', showArchived: false };
+      _state = { search: '', account: '', from: '', to: '' };
       document.getElementById('led-search').value = '';
       document.getElementById('led-filter-account').value = '';
       document.getElementById('led-filter-from').value = '';
       document.getElementById('led-filter-to').value = '';
-      document.getElementById('led-show-archived').checked = false;
       renderTable();
     });
 

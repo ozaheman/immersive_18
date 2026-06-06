@@ -81,7 +81,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loanBody.innerHTML = '';
         let totalOutstandingLoans = 0;
         staffList.forEach(staff => {
-            (staff.loans || []).forEach(loan => {
+            const loans = Array.isArray(staff.loans) ? staff.loans : [];
+            loans.forEach(loan => {
                 if (loan.status === 'Outstanding') {
                     const row = loanBody.insertRow();
                     row.innerHTML = `<td>${staff.name}</td><td>${loan.description}</td><td style="text-align:right;">${formatCurrency(loan.amount)}</td>`;

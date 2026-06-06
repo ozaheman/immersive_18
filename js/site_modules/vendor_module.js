@@ -19,8 +19,8 @@ export const VendorModule = {
 
     showAddVendorModal: (domElements) => {
         // Use the generic form modal for adding a new vendor to the master list
-        const { formModal, formModalTitle, formModalBody, formSaveBtn } = window.DOMElements;
-        if (!formSaveBtn) {
+        const { formModal, formModalTitle, formModalBody, saveFormBtn } = window.DOMElements;
+        if (!saveFormBtn) {
             console.error("Save Form Button not found in DOMElements. Caching might have failed.");
             return;
         }
@@ -43,10 +43,10 @@ export const VendorModule = {
                 <div class="input-group"><label>Approx. Price</label><input type="text" id="vendor-form-price"></div>
             </div>
         `;
-        formSaveBtn.style.display = 'block';
+        saveFormBtn.style.display = 'block';
         formModal.style.display = 'flex';
 
-        formSaveBtn.onclick = () => {
+        saveFormBtn.onclick = () => {
             const item = document.getElementById('vendor-form-item').value;
             const company = document.getElementById('vendor-form-company').value;
             if (!item || !company) {
@@ -67,7 +67,7 @@ export const VendorModule = {
                 price: document.getElementById('vendor-form-price').value
             });
 
-            alert("Vendor added to local master list.");
+            // alert("Vendor added to local master list.");
             formModal.style.display = 'none';
             // Trigger refresh
             const searchInput = document.getElementById('vendor-search-input');

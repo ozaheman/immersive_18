@@ -3,10 +3,55 @@ App.ProjectTabs.Main = (() => {
     function init() {
         const container = document.getElementById('main-tab');
         if (!container) return;
+
+        const getFormattedInputHtml = (id, label, type = 'text', placeholder = '', isTextarea = false) => {
+            const inputHtml = isTextarea 
+                ? `<textarea id="${id}" rows="2" placeholder="${placeholder}"></textarea>`
+                : `<input type="${type}" id="${id}" placeholder="${placeholder}">`;
+                
+            return `
+                <div class="input-group">
+                    <label for="${id}">${label}</label>
+                    <div class="input-with-actions">
+                        ${inputHtml}
+                        <div class="format-actions">
+                            <button type="button" class="format-btn" data-action="upper" data-target="${id}" title="Uppercase">U</button>
+                            <button type="button" class="format-btn" data-action="lower" data-target="${id}" title="Lowercase">l</button>
+                            <button type="button" class="format-btn" data-action="proper" data-target="${id}" title="Proper Case">P</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
         container.innerHTML = `
+        <div style="margin-bottom: 20px; border: 1px solid #ddd; padding: 10px; border-radius: 6px; background-color: #f8f9fa;">
+            <div id="importProjectDetailsHeader" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; font-weight: bold; color: #4363d8;">
+                <span>▶ Import Details from Project</span>
+            </div>
+            <div id="importProjectDetailsContent" style="display: none; margin-top: 15px;">
+                <div class="input-group">
+                    <label>Select Data to Import</label>
+                    <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                        <label><input type="checkbox" id="importMainDetails" checked> Main</label>
+                        <label><input type="checkbox" id="importScopeSettings" checked> Scope</label>
+                        <label><input type="checkbox" id="importFeeSettings" checked> Fee</label>
+                        <label><input type="checkbox" id="importLetterSettings" checked> Letter</label>
+                        <label><input type="checkbox" id="importToolsSettings" checked> Tools</label>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="importFromProject">Select an existing project</label>
+                    <select id="importFromProject">
+                        <option value="">-- Select Project --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
         <h3>Project Info</h3>
         <div class="input-group-grid">
-            <div class="input-group"><label for="jobNo">Project ID / Job No.</label><input type="text" id="jobNo"></div>
+            ${getFormattedInputHtml('jobNo', 'Project ID / Job No.')}
             <div class="input-group"><label for="agreementDate">Agreement Date</label><input type="date" id="agreementDate"></div>
         </div>
         <div class="input-group"><label for="revisionDate">Revision Date (for Scope)</label><input type="date" id="revisionDate"></div>
@@ -16,29 +61,96 @@ App.ProjectTabs.Main = (() => {
             <input type="date" id="supervisionStartDate">
         </div>
         <h3>Client Details</h3>
-        <div class="input-group"><label for="clientName">Client's Name</label><input type="text" id="clientName"></div>
+        ${getFormattedInputHtml('clientName', "Client's Name")}
         <div class="input-group-grid">
             <div class="input-group"><label for="clientMobile">Mobile No.</label><input type="text" id="clientMobile"></div>
             <div class="input-group"><label for="clientEmail">Email Address</label><input type="email" id="clientEmail"></div>
         </div>
         <div class="input-group-grid">
-            <div class="input-group"><label for="clientPOBox">Client P.O. Box</label><input type="text" id="clientPOBox"></div>
-            <div class="input-group"><label for="clientTrn">Client TRN</label><input type="text" id="clientTrn"></div>
+            ${getFormattedInputHtml('clientPOBox', 'Client P.O. Box')}
+            ${getFormattedInputHtml('clientTrn', 'Client TRN')}
         </div>
         <h3>Project Details</h3>
         <div class="input-group" id="scope-of-work-container">
             <label>Scope of Work</label>
             <div class="checkbox-group" id="scope-of-work-checkboxes"></div>
             <div id="otherScopeTypeContainer" class="other-input-container" style="display:none; margin-left: 20px;">
-                <input type="text" id="otherScopeType" placeholder="Specify Other Scope">
+                <div class="input-with-actions">
+                    <input type="text" id="otherScopeType" placeholder="Specify Other Scope">
+                    <div class="format-actions">
+                        <button type="button" class="format-btn" data-action="upper" data-target="otherScopeType">U</button>
+                        <button type="button" class="format-btn" data-action="lower" data-target="otherScopeType">l</button>
+                        <button type="button" class="format-btn" data-action="proper" data-target="otherScopeType">P</button>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="input-group"><label for="authority">Authority</label><select id="authority"><option value="">-- Select --</option><option>DM</option><option>DDA</option><option>Trakhees</option><option>Dubai South</option><option>DCCM</option><option>JAFZA</option><option>Other</option></select><div id="otherAuthorityContainer" class="other-input-container"><input type="text" id="otherAuthority" placeholder="Specify Authority"></div></div>
-        <div class="input-group"><label for="projectType">Project Type</label><select id="projectType"><option value="">-- Select --</option><option>Residential Building</option><option>Commercial Building</option><option>Villa</option><option>Warehouse</option><option>School</option><option>Group of villas</option><option>Townhouse</option><option>Factory</option><option>Office</option><option>Labour Camp</option><option>Hospital</option><option>Mall</option><option>Masque</option><option>Temple</option><option>Auditorium</option><option>Museum</option> <option>Palace</option><option>Staff Accommodation</option><option>University</option><option>Nursary</option><option>Car Parking</option><option>Resort</option><option>Resturant</option><option>Other</option></select></div>
-        <div class="input-group"><label for="projectDescription">Project Description</label><textarea id="projectDescription" rows="2"></textarea></div>
+        <div class="input-group">
+            <label for="authority">Authority</label>
+            <select id="authority"><option value="">-- Select --</option><option>DM</option><option>DDA</option><option>Trakhees</option><option>Dubai South</option><option>DCCM</option><option>JAFZA</option><option>Other</option></select>
+            <div id="otherAuthorityContainer" class="other-input-container" style="display: none; margin-top: 5px;">
+                <div class="input-with-actions">
+                    <input type="text" id="otherAuthority" placeholder="Specify Authority">
+                    <div class="format-actions">
+                        <button type="button" class="format-btn" data-action="upper" data-target="otherAuthority">U</button>
+                        <button type="button" class="format-btn" data-action="lower" data-target="otherAuthority">l</button>
+                        <button type="button" class="format-btn" data-action="proper" data-target="otherAuthority">P</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="input-group-grid">
-            <div class="input-group"><label for="plotNo">Plot No.</label><input type="text" id="plotNo"></div>
-            <div class="input-group"><label for="area">Area</label><input type="text" id="area"></div>
+            <div class="input-group">
+                <label for="developer">Developer</label>
+                <select id="developer"></select>
+                <div id="otherDeveloperContainer" class="other-input-container" style="display:none; margin-top:5px;">
+                    <div class="input-with-actions">
+                        <input type="text" id="otherDeveloper" placeholder="Specify Developer">
+                        <div class="format-actions">
+                            <button type="button" class="format-btn" data-action="upper" data-target="otherDeveloper">U</button>
+                            <button type="button" class="format-btn" data-action="lower" data-target="otherDeveloper">l</button>
+                            <button type="button" class="format-btn" data-action="proper" data-target="otherDeveloper">P</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="nocAuthority">NOC Authority</label>
+                <select id="nocAuthority"></select>
+                <div id="otherNocAuthorityContainer" class="other-input-container" style="display:none; margin-top:5px;">
+                    <div class="input-with-actions">
+                        <input type="text" id="otherNocAuthority" placeholder="Specify NOC Authority">
+                        <div class="format-actions">
+                            <button type="button" class="format-btn" data-action="upper" data-target="otherNocAuthority">U</button>
+                            <button type="button" class="format-btn" data-action="lower" data-target="otherNocAuthority">l</button>
+                            <button type="button" class="format-btn" data-action="proper" data-target="otherNocAuthority">P</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="input-group">
+            <label for="projectType">Project Type</label>
+            <select id="projectType"><option value="">-- Select --</option><option>Residential Building</option><option>Commercial Building</option><option>Villa</option><option>Warehouse</option><option>School</option><option>Group of villas</option><option>Townhouse</option><option>Factory</option><option>Office</option><option>Labour Camp</option><option>Hospital</option><option>Mall</option><option>Masque</option><option>Temple</option><option>Auditorium</option><option>Museum</option> <option>Palace</option><option>Staff Accommodation</option><option>University</option><option>Nursary</option><option>Car Parking</option><option>Resort</option><option>Resturant</option><option>Other</option></select>
+            <div id="otherProjectTypeContainer" class="other-input-container" style="display:none; margin-top:5px;">
+                <div class="input-with-actions">
+                    <input type="text" id="otherProjectType" placeholder="Specify Project Type">
+                    <div class="format-actions">
+                        <button type="button" class="format-btn" data-action="upper" data-target="otherProjectType">U</button>
+                        <button type="button" class="format-btn" data-action="lower" data-target="otherProjectType">l</button>
+                        <button type="button" class="format-btn" data-action="proper" data-target="otherProjectType">P</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        ${getFormattedInputHtml('projectDescription', 'Project Description', 'text', '', true)}
+        <div class="input-group-grid">
+            ${getFormattedInputHtml('mainSubject', 'Document Subject (Override)', 'text', 'e.g. Scope of Work and Fee Proposal')}
+            ${getFormattedInputHtml('mainProjectDetails', 'Project Details (Override)', 'text', 'e.g. Proposed Villa for Mr. X')}
+        </div>
+        <div class="input-group-grid">
+            ${getFormattedInputHtml('plotNo', 'Plot No.')}
+            ${getFormattedInputHtml('area', 'Area')}
         </div>
         <div class="input-group"><label for="builtUpArea">Built-up Area (sq ft)</label><input type="number" id="builtUpArea" value="10000"></div>
         
@@ -76,6 +188,16 @@ App.ProjectTabs.Main = (() => {
             <button type="button" id="remove-logo-btn" class="secondary-button" style="display: none; margin-top: 5px;">Remove Logo</button>
         </div>
     `;
+
+        // Populate Developer and NOC Authority
+        if (CONTENT && CONTENT.DEVELOPER_DETAILS) {
+            const devSelect = document.getElementById('developer');
+            if (devSelect) devSelect.innerHTML = '<option value="">-- Select --</option>' + Object.keys(CONTENT.DEVELOPER_DETAILS).map(k => `<option value="${k}">${CONTENT.DEVELOPER_DETAILS[k].name}</option>`).join('') + '<option value="Other">Other</option>';
+        }
+        if (CONTENT && CONTENT.AUTHORITY_DETAILS) {
+            const nocSelect = document.getElementById('nocAuthority');
+            if (nocSelect) nocSelect.innerHTML = '<option value="">-- Select --</option>' + Object.keys(CONTENT.AUTHORITY_DETAILS).map(k => `<option value="${k}">${CONTENT.AUTHORITY_DETAILS[k].name}</option>`).join('') + '<option value="Other">Other</option>';
+        }
 
         // Populate Scope of Work checkboxes
         const scopeCheckboxContainer = document.getElementById('scope-of-work-checkboxes');
@@ -163,7 +285,14 @@ App.ProjectTabs.Main = (() => {
             authority: document.getElementById('authority'),
             otherAuthority: document.getElementById('otherAuthority'),
             projectType: document.getElementById('projectType'),
+            otherProjectType: document.getElementById('otherProjectType'),
+            developer: document.getElementById('developer'),
+            otherDeveloper: document.getElementById('otherDeveloper'),
+            nocAuthority: document.getElementById('nocAuthority'),
+            otherNocAuthority: document.getElementById('otherNocAuthority'),
             projectDescription: document.getElementById('projectDescription'),
+            mainSubject: document.getElementById('mainSubject'),
+            mainProjectDetails: document.getElementById('mainProjectDetails'),
             plotNo: document.getElementById('plotNo'),
             area: document.getElementById('area'),
             builtUpArea: document.getElementById('builtUpArea'),
@@ -175,7 +304,11 @@ App.ProjectTabs.Main = (() => {
             projectLogoGroup: document.getElementById('projectLogoGroup'),
             projectLogoInput: document.getElementById('projectLogoInput'),
             projectLogoPreview: document.getElementById('projectLogoPreview'),
-            removeLogoBtn: document.getElementById('remove-logo-btn')
+            removeLogoBtn: document.getElementById('remove-logo-btn'),
+            // New UI Elements
+            importHeader: document.getElementById('importProjectDetailsHeader'),
+            importContent: document.getElementById('importProjectDetailsContent'),
+            importSelector: document.getElementById('importFromProject')
         });
 
         // Add listener to show/hide supervision date and logo
@@ -186,6 +319,26 @@ App.ProjectTabs.Main = (() => {
         });
 
         // --- MODIFICATION START: Add listeners for new features ---
+        const handleOtherChange = (selectEl, containerId) => {
+            const container = document.getElementById(containerId);
+            if (container) {
+                container.style.display = selectEl.value === 'Other' ? 'block' : 'none';
+            }
+        };
+
+        if (App.DOMElements.authority) {
+            App.DOMElements.authority.addEventListener('change', (e) => handleOtherChange(e.target, 'otherAuthorityContainer'));
+        }
+        if (App.DOMElements.projectType) {
+            App.DOMElements.projectType.addEventListener('change', (e) => handleOtherChange(e.target, 'otherProjectTypeContainer'));
+        }
+        if (App.DOMElements.developer) {
+            App.DOMElements.developer.addEventListener('change', (e) => handleOtherChange(e.target, 'otherDeveloperContainer'));
+        }
+        if (App.DOMElements.nocAuthority) {
+            App.DOMElements.nocAuthority.addEventListener('change', (e) => handleOtherChange(e.target, 'otherNocAuthorityContainer'));
+        }
+
         scopeCheckboxContainer.addEventListener('change', handleMainScopeChange);
         App.DOMElements.otherScopeType.addEventListener('input', handleMainScopeChange);
 
@@ -206,11 +359,129 @@ App.ProjectTabs.Main = (() => {
                 App.ProjectTabs.Scope.refreshDynamicTexts();
             }
         });
+
+        // Add formatting button listeners
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('.format-btn');
+            if (btn) {
+                const action = btn.dataset.action;
+                const targetId = btn.dataset.target;
+                const input = document.getElementById(targetId);
+                if (input) {
+                    let val = input.value;
+                    if (action === 'upper') {
+                        input.value = val.toUpperCase();
+                    } else if (action === 'lower') {
+                        input.value = val.toLowerCase();
+                    } else if (action === 'proper') {
+                        // Title Case / Proper Case
+                        input.value = val.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                    }
+                    // Trigger events for reactive UI
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        });
+
+        // Import Project Details logic
+        App.DOMElements.importHeader.addEventListener('click', async () => {
+            const isVisible = App.DOMElements.importContent.style.display !== 'none';
+            if (isVisible) {
+                App.DOMElements.importContent.style.display = 'none';
+                App.DOMElements.importHeader.innerHTML = '<span>▶ Import Details from Project</span>';
+            } else {
+                App.DOMElements.importContent.style.display = 'block';
+                App.DOMElements.importHeader.innerHTML = '<span>▼ Import Details from Project</span>';
+                
+                // Populate options if not already populated
+                if (App.DOMElements.importSelector.options.length <= 1) {
+                    const allProjects = await DB.getAllProjects();
+                    allProjects.sort((a,b) => b.jobNo.localeCompare(a.jobNo)).forEach(p => {
+                        App.DOMElements.importSelector.innerHTML += `<option value="${p.jobNo}">${p.jobNo} - ${p.clientName || 'Unnamed Project'}</option>`;
+                    });
+                }
+            }
+        });
+
+        App.DOMElements.importSelector.addEventListener('change', async (e) => {
+            const jobNoToImport = e.target.value;
+            if (jobNoToImport) {
+                const p = await DB.getProject(jobNoToImport);
+                if (p && confirm(`Are you sure you want to overwrite current inputs with details from ${p.jobNo}?`)) {
+                    const currentProject = await DB.getProject(App.currentProjectJobNo) || { jobNo: App.currentProjectJobNo };
+                    let dbRequiresUpdate = false;
+
+                    if (document.getElementById('importMainDetails') && document.getElementById('importMainDetails').checked) {
+                        if (App.DOMElements.clientName) App.DOMElements.clientName.value = p.clientName || '';
+                        if (App.DOMElements.clientMobile) App.DOMElements.clientMobile.value = p.clientMobile || '';
+                        if (App.DOMElements.clientEmail) App.DOMElements.clientEmail.value = p.clientEmail || '';
+                        if (App.DOMElements.clientPOBox) App.DOMElements.clientPOBox.value = p.clientPOBox || '';
+                        if (App.DOMElements.clientTrn) App.DOMElements.clientTrn.value = p.clientTrn || '';
+                        if (App.DOMElements.projectDescription) App.DOMElements.projectDescription.value = p.projectDescription || '';
+                        if (App.DOMElements.mainSubject) App.DOMElements.mainSubject.value = p.mainSubject || '';
+                        if (App.DOMElements.mainProjectDetails) App.DOMElements.mainProjectDetails.value = p.mainProjectDetails || '';
+                        if (App.DOMElements.referralSource) App.DOMElements.referralSource.value = p.referralSource || '';
+                        if (App.DOMElements.referralValue) App.DOMElements.referralValue.value = p.referralValue || '';
+                        if (App.DOMElements.referralType) App.DOMElements.referralType.value = p.referralType || 'amount';
+                        if (App.DOMElements.contractor) App.DOMElements.contractor.value = p.contractor || '';
+                        
+                        App.setSelectOrOther(App.DOMElements.authority, App.DOMElements.otherAuthority, p.authority, p.otherAuthority);
+                        App.setSelectOrOther(App.DOMElements.developer, App.DOMElements.otherDeveloper, p.developer, p.otherDeveloper);
+                        App.setSelectOrOther(App.DOMElements.nocAuthority, App.DOMElements.otherNocAuthority, p.nocAuthority, p.otherNocAuthority);
+                        App.setSelectOrOther(App.DOMElements.projectType, App.DOMElements.otherProjectType, p.projectType, p.otherProjectType);
+                        
+                        App.DOMElements.referralSource.dispatchEvent(new Event('change'));
+
+                        if (App.DOMElements.authority) handleOtherChange(App.DOMElements.authority, 'otherAuthorityContainer');
+                        if (App.DOMElements.projectType) handleOtherChange(App.DOMElements.projectType, 'otherProjectTypeContainer');
+                        if (App.DOMElements.developer) handleOtherChange(App.DOMElements.developer, 'otherDeveloperContainer');
+                        if (App.DOMElements.nocAuthority) handleOtherChange(App.DOMElements.nocAuthority, 'otherNocAuthorityContainer');
+                    }
+
+                    if (document.getElementById('importScopeSettings') && document.getElementById('importScopeSettings').checked) {
+                        currentProject.scopes = p.scopes;
+                        currentProject.scopeConfig = p.scopeConfig;
+                        currentProject.customScopeSections = p.customScopeSections;
+                        dbRequiresUpdate = true;
+                    }
+                    if (document.getElementById('importFeeSettings') && document.getElementById('importFeeSettings').checked) {
+                        currentProject.feeDistribution = p.feeDistribution;
+                        currentProject.stages = p.stages;
+                        currentProject.customSubPhases = p.customSubPhases;
+                        dbRequiresUpdate = true;
+                    }
+                    if (document.getElementById('importLetterSettings') && document.getElementById('importLetterSettings').checked) {
+                        currentProject.customLetterTemplates = p.customLetterTemplates;
+                        dbRequiresUpdate = true;
+                    }
+                    if (document.getElementById('importToolsSettings') && document.getElementById('importToolsSettings').checked) {
+                        currentProject.accessCredentials = p.accessCredentials;
+                        currentProject.emailGroups = p.emailGroups;
+                        currentProject.waGroups = p.waGroups;
+                        currentProject.pdfMargins = p.pdfMargins;
+                        dbRequiresUpdate = true;
+                    }
+
+                    if (dbRequiresUpdate) {
+                        await DB.putProject(currentProject);
+                    }
+
+                    alert(`Successfully imported selected details from ${p.jobNo}.`);
+                }
+                e.target.value = ''; // reset select
+            }
+        });
         // --- MODIFICATION END ---
     }
 
     // --- MODIFICATION START: New handler for scope linking ---
     function handleMainScopeChange() {
+        const otherCheckbox = document.querySelector('input[name="scopeOfWorkType"][value="Other"]');
+        if (otherCheckbox) {
+            document.getElementById('otherScopeTypeContainer').style.display = otherCheckbox.checked ? 'block' : 'none';
+        }
+
         if (!App.ProjectTabs.Scope || !App.ProjectTabs.Scope.syncScopeSections) return;
 
         const activeSections = new Set();
@@ -235,10 +506,14 @@ App.ProjectTabs.Main = (() => {
         App.ProjectTabs.Scope.syncScopeSections(activeSections);
     }
     // --- MODIFICATION END ---
-
+// alert('jjjjj');
     function populateTabData(project) {
-        const stringFields = ['jobNo', 'agreementDate', 'revisionDate', 'projectStatus', 'supervisionStartDate', 'clientName', 'clientMobile', 'clientEmail', 'clientPOBox', 'clientTrn', 'projectDescription', 'plotNo', 'area', 'projectType'];
+        const stringFields = ['jobNo', 'agreementDate', 'revisionDate', 'projectStatus', 'supervisionStartDate', 'clientName', 'clientMobile', 'clientEmail', 'clientPOBox', 'clientTrn', 'projectDescription', 'mainSubject', 'mainProjectDetails', 'plotNo', 'area'];
         stringFields.forEach(id => { if (App.DOMElements[id]) App.DOMElements[id].value = project[id] || ''; });
+        
+        if (App.DOMElements.revisionDate && !App.DOMElements.revisionDate.value) {
+            App.DOMElements.revisionDate.value = new Date().toISOString().split('T')[0];
+        }
         if (App.DOMElements.builtUpArea) App.DOMElements.builtUpArea.value = project.builtUpArea || 0;
 
         // Populate Revisions and Referrals
@@ -292,6 +567,9 @@ App.ProjectTabs.Main = (() => {
         }
 
         App.setSelectOrOther(App.DOMElements.authority, App.DOMElements.otherAuthority, project.authority, project.otherAuthority);
+        App.setSelectOrOther(App.DOMElements.developer, App.DOMElements.otherDeveloper, project.developer, project.otherDeveloper);
+        App.setSelectOrOther(App.DOMElements.nocAuthority, App.DOMElements.otherNocAuthority, project.nocAuthority, project.otherNocAuthority);
+        App.setSelectOrOther(App.DOMElements.projectType, App.DOMElements.otherProjectType, project.projectType, project.otherProjectType);
 
         // Show/hide supervision start date based on initial status
         App.DOMElements.supervisionStartDateGroup.style.display = (project.projectStatus === 'Under Supervision') ? 'block' : 'none';
@@ -302,7 +580,7 @@ App.ProjectTabs.Main = (() => {
 
     function getTabData() {
         const data = {};
-        const stringFields = ['jobNo', 'agreementDate', 'revisionDate', 'projectStatus', 'supervisionStartDate', 'clientName', 'clientMobile', 'clientEmail', 'clientPOBox', 'clientTrn', 'projectDescription', 'plotNo', 'area', 'projectType'];
+        const stringFields = ['jobNo', 'agreementDate', 'revisionDate', 'projectStatus', 'supervisionStartDate', 'clientName', 'clientMobile', 'clientEmail', 'clientPOBox', 'clientTrn', 'projectDescription', 'mainSubject', 'mainProjectDetails', 'plotNo', 'area'];
         stringFields.forEach(id => data[id] = App.DOMElements[id]?.value);
         data.builtUpArea = parseFloat(App.DOMElements.builtUpArea?.value) || 0;
 
@@ -327,6 +605,9 @@ App.ProjectTabs.Main = (() => {
         });
 
         data.authority = App.DOMElements.authority?.value === 'Other' ? App.DOMElements.otherAuthority.value : App.DOMElements.authority.value;
+        data.developer = App.DOMElements.developer?.value === 'Other' ? App.DOMElements.otherDeveloper.value : App.DOMElements.developer?.value;
+        data.nocAuthority = App.DOMElements.nocAuthority?.value === 'Other' ? App.DOMElements.otherNocAuthority.value : App.DOMElements.nocAuthority?.value;
+        data.projectType = App.DOMElements.projectType?.value === 'Other' ? App.DOMElements.otherProjectType.value : App.DOMElements.projectType?.value;
 
         return data;
     }

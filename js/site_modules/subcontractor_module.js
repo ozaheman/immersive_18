@@ -18,9 +18,9 @@ export const SubcontractorModule = {
             });
         }
 
-        domElements.saveBtn.addEventListener('click', () => SubcontractorModule.handleSave(domElements, context));
-        domElements.deleteBtn.addEventListener('click', () => SubcontractorModule.handleDelete(domElements, context));
-        domElements.closeBtn.addEventListener('click', () => domElements.modal.style.display = 'none');
+        if (domElements.saveBtn) domElements.saveBtn.addEventListener('click', () => SubcontractorModule.handleSave(domElements, context));
+        if (domElements.deleteBtn) domElements.deleteBtn.addEventListener('click', () => SubcontractorModule.handleDelete(domElements, context));
+        if (domElements.closeBtn) domElements.closeBtn.addEventListener('click', () => domElements.modal.style.display = 'none');
         if (domElements.ocrInput) {
             domElements.ocrInput.addEventListener('change', async () => {
                 const file = domElements.ocrInput.files[0];

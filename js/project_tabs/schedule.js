@@ -1,5 +1,7 @@
 App.ProjectTabs.Schedule = (() => {
     let keynotesData = [];
+    let uniformatMapping = {}; // keynote -> uniformat code map
+    let uniformatAllData = []; // merged data from all uniformat/*.js files
     const DOM = {};
 
     // MODIFICATION: HTML for the tab is now stored here for self-containment.
@@ -117,6 +119,10 @@ App.ProjectTabs.Schedule = (() => {
                 <label class="gantt-checkbox-label"><input type="checkbox" id="show-branch-names-toggle"> Branch Names</label>
                 <label class="gantt-checkbox-label"><input type="checkbox" id="color-code-floors-toggle"> Floor Colors</label>
                 <div class="gantt-divider"></div>
+                <label class="gantt-checkbox-label"><input type="checkbox" id="show-current-date-toggle" checked> Current Date</label>
+                <label class="gantt-checkbox-label"><input type="checkbox" id="show-7d-lookahead-toggle"> 7D Lookahead</label>
+                <label class="gantt-checkbox-label"><input type="checkbox" id="show-14d-lookahead-toggle"> 14D Lookahead</label>
+                <div class="gantt-divider"></div>
                 <div class="gantt-divider"></div>
                 <label class="gantt-checkbox-label">Zoom Scale:
                     <select id="show-zoom-toggle" style="padding: 4px; border-radius: 4px; border: 1px solid #ccc; font-size: 12px;">
@@ -176,6 +182,9 @@ App.ProjectTabs.Schedule = (() => {
         DOM.taskStartDate = document.getElementById('new-task-start-date');
         DOM.taskFloor = document.getElementById('new-task-floor');
         DOM.dependencySelect = document.getElementById('new-task-dependency-select');
+        DOM.taskUniformat        = document.getElementById('new-task-uniformat');
+        DOM.taskUniformatSearch   = document.getElementById('new-task-uniformat-search');
+        DOM.uniformatDropdownList = document.getElementById('uniformat-dropdown-list');
     }
 
     async function loadKeynotes() {
@@ -234,6 +243,72 @@ App.ProjectTabs.Schedule = (() => {
             console.error("Failed to load keynotes.txt", error);
             DOM.keynoteSelect.innerHTML = '<option value="">-- Error loading tasks --</option>';
         }
+    }
+
+    async function loadUniformatMapping() {
+        if (Object.keys(uniformatMapping).length > 0) return;
+        try {
+            const res = await fetch('js/keynote_to_uniformat_mapping.json');
+            uniformatMapping = await res.json();
+        } catch (e) {
+            console.warn('Could not load keynote_to_uniformat_mapping.json', e);
+        }
+    }
+
+    // Load all uniformat section data (A.js … Z.js + intro.js) via dynamic import
+    async function loadUniformatData() {
+        if (uniformatAllData.length > 0) return;
+        const files = ['intro', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Z'];
+        const results = await Promise.allSettled(
+            files.map(f => import(`../uniformat/${f}.js`))
+        );
+        results.forEach(r => {
+            if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
+                uniformatAllData = uniformatAllData.concat(r.value.data);
+            }
+        });
+    }
+
+    // Show/filter uniformat dropdown items based on search text
+    function filterUniformatDropdown(query) {
+        const list = DOM.uniformatDropdownList;
+        if (!list) return;
+        const q = query.trim().toLowerCase();
+        if (!q) { list.style.display = 'none'; return; }
+
+        const matches = uniformatAllData.filter(item =>
+            item.code.toLowerCase().includes(q) ||
+            item.title.toLowerCase().includes(q) ||
+            (item.keywords || '').toLowerCase().includes(q)
+        ).slice(0, 60); // cap to 60 results for performance
+
+        if (matches.length === 0) { list.style.display = 'none'; return; }
+
+        list.innerHTML = matches.map(item => `
+            <div class="uniformat-option" data-code="${item.code}"
+                 style="padding:8px 12px; cursor:pointer; border-bottom:1px solid #f1f5f9;
+                        display:flex; gap:10px; align-items:baseline;
+                        ${item.level === 'L1' ? 'font-weight:bold; background:#f8fafc;' : ''}"
+                 onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='${item.level === 'L1' ? '#f8fafc' : '#fff'}'">
+                <span style="font-family:monospace; color:#3b82f6; flex-shrink:0;">${item.code}</span>
+                <span style="color:#334155;">${item.title}</span>
+                <span style="color:#94a3b8; font-size:0.8em; margin-left:auto; flex-shrink:0;">${item.level || ''}</span>
+            </div>
+        `).join('');
+        list.style.display = 'block';
+
+        list.querySelectorAll('.uniformat-option').forEach(el => {
+            el.addEventListener('mousedown', (e) => {
+                e.preventDefault(); // keep focus on input
+                const code = el.dataset.code;
+                const title = el.querySelector('span:nth-child(2)').textContent;
+                // Set the code on the main uniformat field (persisted on save)
+                if (DOM.taskUniformat) DOM.taskUniformat.value = code;
+                // Show code+title in search box as confirmation
+                if (DOM.taskUniformatSearch) DOM.taskUniformatSearch.value = `${code} — ${title}`;
+                list.style.display = 'none';
+            });
+        });
     }
     // MODIFICATION START: New function to filter keynote select options
     function filterKeynoteSelect() {
@@ -304,8 +379,36 @@ App.ProjectTabs.Schedule = (() => {
             if (selectedOption && selectedOption.value) {
                 DOM.taskCode.value = selectedOption.value;
                 DOM.taskName.value = selectedOption.dataset.name;
+                // Auto-fill Uniformat from keynote mapping
+                const mapped = uniformatMapping[selectedOption.value] || '';
+                if (DOM.taskUniformat) DOM.taskUniformat.value = mapped;
+                // Also clear search box so user can see auto-fill result
+                if (DOM.taskUniformatSearch) {
+                    DOM.taskUniformatSearch.value = mapped ? `${mapped} (auto)` : '';
+                    if (DOM.uniformatDropdownList) DOM.uniformatDropdownList.style.display = 'none';
+                }
             }
         });
+
+        // Uniformat live-search dropdown
+        if (DOM.taskUniformatSearch) {
+            DOM.taskUniformatSearch.addEventListener('input', async () => {
+                await loadUniformatData(); // lazy load once
+                filterUniformatDropdown(DOM.taskUniformatSearch.value);
+            });
+            DOM.taskUniformatSearch.addEventListener('blur', () => {
+                // Delay so mousedown on a list item fires first
+                setTimeout(() => {
+                    if (DOM.uniformatDropdownList) DOM.uniformatDropdownList.style.display = 'none';
+                }, 180);
+            });
+            DOM.taskUniformatSearch.addEventListener('focus', async () => {
+                if (DOM.taskUniformatSearch.value.trim()) {
+                    await loadUniformatData();
+                    filterUniformatDropdown(DOM.taskUniformatSearch.value);
+                }
+            });
+        }
 
         // Gantt Preview Controls (in index.html)
         const setBaselineBtn = document.getElementById('set-baseline-btn');
@@ -345,7 +448,8 @@ App.ProjectTabs.Schedule = (() => {
         }
 
         ['show-baseline-toggle', 'show-connections-toggle', 'unify-branches-toggle', 'show-connection-labels-toggle', 
-         'show-branch-names-toggle', 'color-code-floors-toggle', 'show-vertical-grid-toggle', 'vertical-labels-toggle', 'show-zoom-toggle'].forEach(id => {
+         'show-branch-names-toggle', 'color-code-floors-toggle', 'show-vertical-grid-toggle', 'vertical-labels-toggle', 'show-zoom-toggle',
+         'show-current-date-toggle', 'show-7d-lookahead-toggle', 'show-14d-lookahead-toggle'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.onchange = () => App.refreshCurrentPreview();
         });
@@ -380,7 +484,12 @@ App.ProjectTabs.Schedule = (() => {
             return;
         }
 
-        const newTasks = SiteProductivity.generateScheduleFromScope(project);
+        const SP = (typeof SiteProductivity !== 'undefined' ? SiteProductivity : null) || window.SiteProductivity;
+        if (!SP) {
+            alert("SiteProductivity module not loaded. Please refresh the page and try again.");
+            return;
+        }
+        const newTasks = SP.generateScheduleFromScope(project);
         if (!newTasks || newTasks.length === 0) {
             alert("Could not generate schedule. Ensure project has a Built-Up Area defined.");
             return;
@@ -451,7 +560,7 @@ App.ProjectTabs.Schedule = (() => {
         // Apply to project data
         project.scheduleTasks = project.scheduleTasks || [];
         tasks.forEach(t => {
-            if (t.id.startsWith('T-')) { // Only update custom tasks back to project if they exist there
+            if (t.id && typeof t.id === 'string' && t.id.startsWith('T-')) { // Only update custom tasks back to project if they exist there
                 const pt = project.scheduleTasks.find(s => s.id === t.id);
                 if (pt) pt.isCritical = criticalIds.has(t.id);
             } else {
@@ -519,7 +628,8 @@ App.ProjectTabs.Schedule = (() => {
             duration: t.duration,
             dependencies: t.dependencies || [],
             sequence: t.sequence,
-            tenderCode: t.tenderCode || ''
+            tenderCode: t.tenderCode || '',
+            uniformatCode: t.uniformatCode || ''
         }));
 
         await DB.putProject(project);
@@ -530,13 +640,31 @@ App.ProjectTabs.Schedule = (() => {
         const project = await DB.getProject(App.currentProjectJobNo);
         if (!project) return;
         
-        project.scheduleTasks = (project.scheduleTasks || []).filter(t => t.id !== taskId);
-        // Also remove this task from any dependencies
-        project.scheduleTasks.forEach(task => {
-            if(task.dependencies && Array.isArray(task.dependencies)){
-                task.dependencies = task.dependencies.filter(depId => depId !== taskId);
+        const existingTasks = Array.isArray(project.scheduleTasks) ? project.scheduleTasks : [];
+        const isUserTask = existingTasks.some(t => t.id === taskId && !t._deleted);
+
+        if (isUserTask) {
+            // Remove user-defined task outright
+            project.scheduleTasks = existingTasks.filter(t => t.id !== taskId);
+        } else {
+            // For generated (template) tasks, store a _deleted override so
+            // getProcessedSchedule can filter them out on next render
+            const override = existingTasks.find(t => t.id === taskId);
+            if (override) {
+                override._deleted = true;
+            } else {
+                existingTasks.push({ id: taskId, _deleted: true });
+            }
+            project.scheduleTasks = existingTasks;
+        }
+
+        // Remove this task from any dependencies
+        (Array.isArray(project.scheduleTasks) ? project.scheduleTasks : []).forEach(t => {
+            if (Array.isArray(t.dependencies)) {
+                t.dependencies = t.dependencies.filter(depId => depId !== taskId);
             }
         });
+
         await DB.putProject(project);
         populateTabData(project);
         App.refreshCurrentPreview();
@@ -556,10 +684,15 @@ App.ProjectTabs.Schedule = (() => {
         DOM.taskDuration.value = '1';
         DOM.taskStartDate.value = new Date().toISOString().split('T')[0];
         DOM.taskFloor.value = '';
+        if (DOM.taskUniformat) DOM.taskUniformat.value = '';
+        if (DOM.taskUniformatSearch) {
+            DOM.taskUniformatSearch.value = '';
+            if (DOM.uniformatDropdownList) DOM.uniformatDropdownList.style.display = 'none';
+        }
         
         // Populate dependencies
         DOM.dependencySelect.innerHTML = '<option value="">-- No Dependency --</option>';
-        const tasks = project.scheduleTasks || [];
+        const tasks = Array.isArray(project.scheduleTasks) ? project.scheduleTasks : [];
         tasks.sort((a, b) => new Date(a.start) - new Date(b.start)).forEach(t => {
             if (!task || t.id !== task.id) { // Don't allow self-dependency
                 const option = document.createElement('option');
@@ -577,6 +710,13 @@ App.ProjectTabs.Schedule = (() => {
             DOM.taskDuration.value = task.duration || '1';
             DOM.taskStartDate.value = task.start || new Date().toISOString().split('T')[0];
             DOM.taskFloor.value = task.floor || '';
+            if (DOM.taskUniformat) DOM.taskUniformat.value = task.uniformatCode || '';
+            // Restore browsed code in search box if it differs from auto-mapped value
+            if (DOM.taskUniformatSearch) {
+                const code = task.uniformatCode || '';
+                const match = uniformatAllData.find(d => d.code === code);
+                DOM.taskUniformatSearch.value = match ? `${code} — ${match.title}` : code;
+            }
             DOM.dependencySelect.value = (task.dependencies && task.dependencies[0]) ? task.dependencies[0] : '';
         } else {
             DOM.modalTitle.textContent = 'Add New Schedule Task';
@@ -603,6 +743,7 @@ App.ProjectTabs.Schedule = (() => {
         const taskData = {
             id: id || `T-${Date.now()}`,
             tenderCode: DOM.taskCode.value,
+            uniformatCode: DOM.taskUniformat ? DOM.taskUniformat.value.trim() : '',
             name: name,
             start: startDate.toISOString().split('T')[0],
             end: endDate.toISOString().split('T')[0],
@@ -640,7 +781,7 @@ App.ProjectTabs.Schedule = (() => {
 
         // Select the appropriate generator based on project type
         let baseSchedule = [];
-        const projectType = (fullData.scheduleTemplate || fullData.projectType || 'Villa').toLowerCase();
+        const projectType = String(fullData.scheduleTemplate || fullData.projectType || 'Villa').toLowerCase();
         
         if (projectType === 'tower') {
             baseSchedule = generateTowerSchedule(fullData.configStr || '5B+G+2P+60+R');
@@ -662,7 +803,7 @@ App.ProjectTabs.Schedule = (() => {
             baseSchedule = generateVillaGroupSchedule({ total: 1, types: { 'Default': 1 } });
         }
 
-        const userTasks = fullData.scheduleTasks || [];
+        const userTasks = Array.isArray(fullData.scheduleTasks) ? fullData.scheduleTasks : [];
         const taskMap = new Map(baseSchedule.map(t => [t.id, t]));
         userTasks.forEach(userTask => {
             if (taskMap.has(userTask.id)) {
@@ -672,7 +813,8 @@ App.ProjectTabs.Schedule = (() => {
             }
         });
         
-        const finalScheduleData = Array.from(taskMap.values());
+        // Filter out any tasks marked as deleted (generated task deletions)
+        const finalScheduleData = Array.from(taskMap.values()).filter(t => !t._deleted);
         let processedSchedule = UrbanAxisSchedule.calculateDynamicSchedule(fullData, finalScheduleData, userTasks);
         
         // Apply Floor Filter
@@ -793,7 +935,7 @@ App.ProjectTabs.Schedule = (() => {
         const searchTerm = DOM.taskSearch.value.toLowerCase().trim();
         
         const filteredTasks = tasks.filter(t => {
-            return !searchTerm || t.name.toLowerCase().includes(searchTerm);
+            return !searchTerm || (t.name && t.name.toLowerCase().includes(searchTerm));
         });
 
         DOM.taskListBody.innerHTML = '';
@@ -801,8 +943,8 @@ App.ProjectTabs.Schedule = (() => {
             const row = document.createElement('tr');
             
             // Highlight search matches
-            let displayName = task.name;
-            if (searchTerm) {
+            let displayName = task.name || '';
+            if (searchTerm && task.name) {
                 const regex = new RegExp(`(${searchTerm})`, 'gi');
                 displayName = task.name.replace(regex, '<mark>$1</mark>');
             }
@@ -817,18 +959,20 @@ App.ProjectTabs.Schedule = (() => {
                 else durColor = window.DURATION_COLORS.Long;
             }
 
-            row.className = `${task.id.startsWith('T-') ? 'custom-task-row' : 'generated-task-row'} ${task.isCritical ? 'critical-task-row' : ''}`;
+            const taskIdSafe = String(task.id || `UNKNOWN-${Math.random()}`);
+
+            row.className = `${taskIdSafe.startsWith('T-') ? 'custom-task-row' : 'generated-task-row'} ${task.isCritical ? 'critical-task-row' : ''}`;
             row.draggable = true;
-            row.dataset.id = task.id;
+            row.dataset.id = taskIdSafe;
             row.style.cssText = `cursor: grab; ${task.isCritical ? 'border-left: 4px solid #e74c3c;' : ''}`;
 
             row.innerHTML = `
-                <td><input type="number" class="seq-input" value="${task.sequence || 0}" data-id="${task.id}"></td>
-                <td>${task.id}</td>
+                <td><input type="number" class="seq-input" value="${task.sequence || 0}" data-id="${taskIdSafe}"></td>
+                <td>${taskIdSafe}</td>
                 <td class="task-name-cell" title="Double click to edit name" style="background-color: ${deptColor}15; border-left: 3px solid ${deptColor}">${displayName}</td>
                 <td style="background-color: ${durColor}15;"><input type="number" class="duration-input" value="${task.duration}" style="width: 50px; border:none; background:transparent;" data-id="${task.id}"> days</td>
                 <td>${task.start}</td>
-                <td>${(task.dependencies || []).join(', ')}</td>
+                <td>${(Array.isArray(task.dependencies) ? task.dependencies : []).join(', ')}</td>
                 <td>
                     <button class="small-button secondary edit-task-btn" data-id="${task.id}">Edit</button>
                     <button class="small-button danger delete-task-btn" data-id="${task.id}">Del</button>
@@ -847,8 +991,11 @@ App.ProjectTabs.Schedule = (() => {
             const durInput = row.querySelector('.duration-input');
             durInput.onchange = (e) => updateTaskProperty(task.id, 'duration', parseInt(e.target.value) || 1);
 
-            row.querySelector('.edit-task-btn').onclick = () => showTaskModal(task);
-            row.querySelector('.delete-task-btn').onclick = () => deleteTask(task.id);
+            row.querySelector('.edit-task-btn').onclick = (e) => { e.stopPropagation(); showTaskModal(task); };
+            row.querySelector('.delete-task-btn').onclick = (e) => {
+                e.stopPropagation(); // prevent bubbling to delegated handleListClick
+                if (confirm(`Delete task "${task.name}"?`)) deleteTask(task.id);
+            };
             
             // Double click to edit name quickly
             row.querySelector('.task-name-cell').ondblclick = async () => {
@@ -918,6 +1065,7 @@ App.ProjectTabs.Schedule = (() => {
         cacheDOM();
         bindEvents();
         loadKeynotes();
+        loadUniformatMapping();
     }
     
     // This is the function called by app.js to render the Gantt chart preview

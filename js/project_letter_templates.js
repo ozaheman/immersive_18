@@ -239,6 +239,64 @@ Should you require any further clarification, please do not hesitate to contact 
 
 Best regards,
 IMMERSIVE ENGINEERING CONSULTANTS L.L.C`
+        },
+        'invoice-letter': {
+            id: 'invoice-letter',
+            category: 'Financial',
+            name: 'Invoice Letter',
+            description: 'Request for payment with Invoice No and Follow-up details',
+            subject: 'Invoice Submission & Payment Request - Invoice No: [Invoice No]',
+            body: `Dear [Client Name],
+
+RE: INVOICE SUBMISSION & PAYMENT REQUEST - INVOICE NO: [Invoice No]
+
+Project: [Project Name]
+Location: [Plot No]
+
+Please find attached our Invoice No: **[Invoice No]** dated **[Date]** for the professional consultancy services rendered for the subject project.
+
+**Invoice Details:**
+- Invoice Number: **[Invoice No]**
+- Stage/Milestone: **[Milestone Description]**
+- Amount Due: **[Amount] AED** (Inclusive of VAT)
+- Payment Status: **Pending / Follow-up**
+
+We kindly request you to process the payment at your earliest convenience as per the agreed terms.
+
+For any queries regarding this invoice, please do not hesitate to contact us.
+
+Thank you for your continued cooperation.
+
+Best regards,
+IMMERSIVE ENGINEERING CONSULTANTS L.L.C`
+        },
+        'payment-certificate-letter': {
+            id: 'payment-certificate-letter',
+            category: 'Financial',
+            name: 'Payment Certificate Transmittal',
+            description: 'Transmittal letter for interim payment certificate',
+            subject: 'Interim Payment Certificate - Valuation No: [Valuation No]',
+            body: `Dear [Client Name],
+
+RE: INTERIM PAYMENT CERTIFICATE - VALUATION NO: [Valuation No]
+
+Project: [Project Name]
+Contractor: [Contractor Name]
+
+We are pleased to enclose herewith the Interim Payment Certificate / Valuation No: **[Valuation No]** for the works executed by the Contractor up to **[Date]**.
+
+**Summary of Valuation:**
+- Original Contract Sum: **[Contract Sum] AED**
+- Value of Work Executed: **[Work Executed] AED**
+- Total Deductions / Retention: **[Deductions] AED**
+- Net Amount Certified: **[Net Amount] AED**
+
+We have reviewed the Contractor's submission and recommend the payment of the certified net amount of **[Net Amount] AED** to the Contractor.
+
+Please do not hesitate to contact us if you have any questions.
+
+Best regards,
+IMMERSIVE ENGINEERING CONSULTANTS L.L.C`
         }
     }
 };

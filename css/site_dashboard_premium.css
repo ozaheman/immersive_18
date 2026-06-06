@@ -1,0 +1,444 @@
+/* Site Dashboard Premium Style - Vibrant & Modern Aesthetics */
+/* Fix for webkit scrollbar pseudo-element */
+@media screen and (-webkit-min-device-pixel-ratio:0) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
+}
+:root {
+    --primary-indigo: #4f46e5;
+    --primary-indigo-hover: #4338ca;
+    --accent-vibrant: #7c3aed;
+    --accent-teal: #0d9488;
+    --success-green: #059669;
+    --danger-red: #dc2626;
+    --warning-amber: #d97706;
+    
+    --bg-main: #f8fafc;
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --bg-glass: rgba(255, 255, 255, 0.7);
+    
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border-soft: rgba(226, 232, 240, 0.8);
+    
+    --glass-blur: 16px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    
+    --shadow-premium: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+/* Global improvements */
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--text-main);
+    background-color: var(--bg-main);
+    line-height: 1.6;
+}
+
+h1, h2, h3, h4 {
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.025em;
+    color: #0f172a;
+}
+
+/* Glassmorphism Header */
+#main-site-container > div:first-child {
+    background: var(--bg-glass);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border-bottom: 1px solid var(--border-soft);
+    padding: 1rem 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+}
+/* Align summary items to start from the left */
+.dashboard-summary-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start; /* This forces items to align to the left */
+    align-items: stretch;
+    gap: 15px; /* Adjust spacing between items as needed */
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+/* Ensure text inside the cards also aligns to the left (optional, if you want left-aligned text) */
+.summary-item {
+    text-align: left; 
+    flex: 0 1 auto; /* Prevents items from stretching unnecessarily if you want them compact */
+    min-width: 150px; /* Optional: gives a consistent minimum width to the cards */
+}
+/* Hero Status Bar styling */
+#details-project-info {
+    font-weight: 600;
+    color: var(--primary-indigo);
+    background: #eef2ff;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 0.85rem;
+}
+
+/* Card Styling - Premium Panels */
+.detailed-log-item, .material-panel, .rfi-panel, .scrum-task-card, .dashboard-stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-premium);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-bottom: 1.25rem;
+}
+
+.detailed-log-item:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary-indigo);
+}
+
+.log-header {
+    background: rgba(248, 250, 252, 1);
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.log-header strong {
+    color: var(--primary-indigo);
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.1rem;
+}
+
+.log-body {
+    padding: 1.5rem;
+}
+
+/* Tab Aesthetic */
+.control-tabs-container {
+    background: #f1f5f9;
+    padding: 6px;
+    border-radius: var(--radius-md);
+    display: flex;
+    gap: 4px;
+    margin-bottom: 2rem;
+}
+
+.tab-button {
+    padding: 10px 20px;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.tab-button.active {
+    background: white;
+    color: var(--primary-indigo);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.tab-button:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--primary-indigo);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* UI Controls Styling */
+.form-btn, .primary-button {
+    background: linear-gradient(135deg, var(--primary-indigo), var(--accent-vibrant));
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
+    font-family: 'Outfit', sans-serif;
+}
+
+.form-btn:hover, .primary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45);
+    filter: brightness(1.1);
+}
+
+.secondary-button {
+    background: white;
+    color: var(--text-main);
+    border: 1px solid var(--border-soft);
+    padding: 10px 20px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.secondary-button:hover {
+    background: #f8fafc;
+    border-color: var(--primary-indigo);
+    color: var(--primary-indigo);
+}
+
+/* Filters & Search Inputs */
+.search-input {
+    background: #ffffff;
+    border: 1.5px solid var(--border-soft);
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    width: 300px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--primary-indigo);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+}
+
+/* Grid layout for major sections */
+.input-group-grid {
+    display: grid;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Modal Enhancements */
+.modal-overlay {
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-content {
+    background: white;
+    border-radius: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: none;
+}
+
+.modal-content h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.modal-body {
+    padding: 2rem;
+}
+
+.modal-footer {
+    padding: 1.5rem 2rem;
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    border-radius: 0 0 24px 24px;
+}
+
+/* Label styling */
+label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+input[type="text"], input[type="date"], select, textarea {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    transition: all 0.2s;
+    font-size: 1rem;
+}
+
+input:focus, select:focus, textarea:focus {
+    background: white;
+    border-color: var(--primary-indigo);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+}
+
+/* Status Badges */
+.status-pill {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-approved { background: #dcfce7; color: #166534; }
+.status-pending { background: #fef9c3; color: #854d0e; }
+.status-rejected { background: #fee2e2; color: #991b1b; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+}
+
+.pulse-animation {
+    animation: pulse 2s infinite;
+    background: linear-gradient(135deg, var(--accent-vibrant), var(--primary-indigo)) !important;
+}
+
+/* Custom Dropdown Styling */
+.custom-dropdown-container {
+    position: relative;
+    width: 100%;
+    user-select: none;
+    font-size: 0.8rem; /* Reduced from 0.9rem */
+}
+
+.custom-dropdown-input {
+    width: 100%;
+    padding: 6px 10px; /* Reduced from 8px 12px */
+    cursor: pointer;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 6px; /* Reduced from 8px */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-sizing: border-box;
+    transition: all 0.2s;
+    line-height: 1.2;
+}
+
+.custom-dropdown-input:hover {
+    border-color: var(--primary-indigo);
+}
+
+.custom-dropdown-input .arrow {
+    border: solid #64748b;
+    border-width: 0 2px 2px 0;
+    padding: 3px;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+}
+
+.custom-dropdown-container.active .arrow {
+    transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.custom-dropdown-menu {
+    display: none;
+    position: absolute;
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    z-index: 1000;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    margin-top: 4px;
+    overflow: hidden;
+}
+
+.custom-dropdown-container.active .custom-dropdown-menu {
+    display: block;
+}
+
+.custom-dropdown-filter {
+    width: 100%;
+    padding: 6px 10px; /* Reduced from 10px 12px */
+    border: none;
+    border-bottom: 2px solid var(--primary-indigo);
+    outline: none;
+    box-sizing: border-box;
+    font-size: 0.8rem; /* Reduced from 0.9rem */
+    background: #f8fafc;
+}
+
+.custom-dropdown-options {
+    max-height: 200px; /* Reduced from 250px */
+    overflow-y: auto;
+}
+
+.custom-dropdown-option {
+    padding: 6px 10px; /* Reduced from 10px 12px */
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.custom-dropdown-option:hover {
+    background-color: #f1f5f9;
+}
+
+.custom-dropdown-option.selected {
+    background-color: #eef2ff;
+    color: var(--primary-indigo);
+    font-weight: 600;
+}
+
+.custom-dropdown-highlight {
+    background-color: #fff3cd !important;
+    font-weight: bold;
+    color: #856404;
+}
+
+.custom-dropdown-option.custom-dropdown-highlight:hover {
+    background-color: #ffeeba !important;
+}
+
+/* Resizable Table Columns */
+.resizable-header {
+    position: relative;
+}
+
+.table-resizer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 5px;
+    height: 100%;
+    cursor: col-resize;
+    user-select: none;
+    background-color: transparent;
+}
+
+.table-resizer:hover, .table-resizer.resizing {
+    background-color: var(--primary-indigo);
+    opacity: 0.5;
+}

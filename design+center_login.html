@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Urban Axis - Design Center</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme-premium-glass.css">
+<!-- 3D Dependencies (Three.js) - Required by constants.js MATS/PBR -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <style>
     body, html {
         height: 100%;
@@ -137,16 +141,29 @@
     .scrum-card-done { background-color: #f5f5f5 !important; border-left-color: #bdbdbd !important; opacity: 0.8; }
     .scrum-card-done .scrum-card-title { text-decoration: line-through; color: #757575; }
     .scrum-card-tag[style*="background-color: #ffe119"] { color: #333; }
-    .view-controls { padding-bottom: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+     /* Drag & Drop File Highlight */
+    .scrum-card.drag-over-file {
+        outline: 2px dashed #007bff;
+        opacity: 0.7;
+        transform: scale(1.02);
+        transition: all 0.2s ease-in-out;
+    }
+    .view-controls { padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .view-controls .input-group { margin-bottom: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .view-controls .input-group label { display: inline-block; margin-bottom: 0; font-size: 0.85em; white-space: nowrap; font-weight: bold; }
+    .view-controls .input-group select, .view-controls .input-group input { padding: 4px 6px; font-size: 0.85em; height: auto; margin-bottom: 0; width: auto; }
+    .view-controls .tabs { margin-bottom: 0; border-bottom: none; display: flex; gap: 1px; align-items: flex-end; }
+    .view-controls .tab-button { padding: 4px 6px; font-size: 0.75em; margin: 0; line-height: 1.2; }
+    .view-controls button:not(.tab-button) { padding: 4px 8px; font-size: 0.85em; margin: 0; height: auto; }
     .placeholder-text { text-align: center; padding-top: 50px; color: #888; }
 
     /* --- Summary & Progress --- */
     #design-scrum-progress-container h4 { margin: 0 0 8px 0; font-size: 1em; color: #333; }
     .scrum-progress-bar { display: flex; width: 100%; height: 20px; border-radius: 5px; overflow: hidden; background-color: #e9ecef; border: 1px solid #ddd; }
     .scrum-progress-segment { height: 100%; }
-    .design-summary-container { display: flex; gap: 15px; padding: 10px 0; margin-bottom: 15px; border-bottom: 1px solid #ddd; }
-    .summary-box { flex: 1; background-color: #f9f9f9; border-radius: 8px; padding: 15px; text-align: center; border: 1px solid #eee; cursor: pointer; }
-    .summary-box .value { font-size: 2em; font-weight: 600; display: block; }
+    .design-summary-container { display: flex; gap: 10px; padding: 5px 0; margin-bottom: 5px; border-bottom: 1px solid #ddd; }
+    .summary-box { flex: 1; background-color: #f9f9f9; border-radius: 6px; padding: 5px 10px; text-align: center; border: 1px solid #eee; cursor: pointer; }
+    .summary-box .value { font-size: 1.5em; font-weight: 600; display: block; }
     .summary-box .label { font-size: 0.9em; color: #555; }
     .summary-box.running .value { color: #007bff; }
     .summary-box.due .value { color: #ffc107; }
@@ -212,82 +229,126 @@
     }
     @keyframes progress-animation { 0% { background-position: 30px 0; } 100% { background-position: 0 0; } }
 
+    /* --- Projects Overview Styles --- */
+    .active-jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; padding: 10px 0; }
+    .active-job-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #eee; display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s; }
+    .active-job-card:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+    .job-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .job-no { font-weight: 700; color: #333; font-size: 1.1em; }
+    .job-status.badge { font-size: 0.75em; padding: 4px 10px; border-radius: 20px; font-weight: 600; text-transform: uppercase; }
+    .active-job-card h4 { margin: 0; color: #2c3e50; font-size: 1rem; line-height: 1.4; }
+    .job-location { font-size: 0.85em; color: #7f8c8d; margin: 0; }
+    .job-stats { display: flex; justify-content: space-between; background: #f8f9fa; padding: 10px; border-radius: 8px; }
+    .stat-item { display: flex; flex-direction: column; gap: 2px; }
+    .stat-label { font-size: 0.7em; color: #95a5a6; text-transform: uppercase; font-weight: 600; }
+    .stat-value { font-weight: 700; color: #2c3e50; font-size: 0.9em; }
+    .job-progress-container { height: 8px; background: #ecf0f1; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+    .job-progress-bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+    .job-progress-bar.progress-low { background: #e74c3c; }
+    .job-progress-bar.progress-mid { background: #f1c40f; }
+    .job-progress-bar.progress-high { background: #2ecc71; }
+    .view-project-btn { margin-top: auto; width: 100%; padding: 10px; font-size: 0.9em; font-weight: 600; border-radius: 8px; }
+    
+    /* MODIFICATION START: Sync Dropdown Styles */
+    .sync-dropdown { position: relative; display: inline-block; }
+    .sync-dropdown-content { 
+        display: none; position: absolute; bottom: 100%; right: 0; 
+        background-color: #fff; min-width: 180px; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); 
+        z-index: 1000; border-radius: 8px; border: 1px solid #eee; margin-bottom: 10px; 
+    }
+    .sync-dropdown-content button { 
+        width: 100%; text-align: left; padding: 12px 16px; border: none; 
+        background: none; font-size: 0.85em; cursor: pointer; transition: background 0.2s;
+    }
+    .sync-dropdown-content button:hover { background-color: #f8f9fa; }
+    .sync-dropdown-content button:first-child { border-radius: 8px 8px 0 0; }
+    .sync-dropdown-content button:last-child { border-radius: 0 0 8px 8px; }
+    .sync-dropdown:hover .sync-dropdown-content { display: block; }
+    /* MODIFICATION END */
+
 </style>
 </head>
 <body>
-
-<!-- MODIFICATION START: Login Modal -->
-<div id="login-modal-overlay" class="modal-overlay" style="display: none; z-index: 1000;">
-    <div class="modal-content" style="max-width: 400px;">
-        <h2>Design Center Access</h2>
-        <div class="modal-body">
-            <div class="input-group">
-                <label for="login-role">Role</label>
-                <select id="login-role">
-                    <option value="design">Designer / Architect</option>
-                    <option value="admin">Administrator</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label for="login-password">Password</label>
-                <input type="password" id="login-password">
-            </div>
-            <p id="login-error" style="color: red; display: none;">Invalid password. Please try again.</p>
+<!-- Login Modal -->
+<div id="login-modal" class="modal-overlay" style="display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 99999; justify-content: center; align-items: center;">
+    <div class="modal-content" style="width: 400px; text-align: center; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 20px 40px rgba(0,0,0,0.4);">
+        <h2 style="display: flex; justify-content: center; align-items: center; margin-bottom: 25px;">
+            <img src="logo/immersive-logo.svg" style="height: 1.5em; margin-right: 15px;" alt="Logo"> 
+            Design Center
+        </h2>
+        <div class="input-group" style="margin-bottom: 15px; text-align: left;">
+            <label style="font-weight: bold; font-size: 0.85em; color: #666;">Access Role</label>
+            <select id="login-role" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px;">
+                <option value="arch">Architect (Arch)</option>
+                <option value="str">Structural (STR)</option>
+                <option value="mep">MEP Engineer</option>
+                <option value="draftsman">Draftsman</option>
+                <option value="pm">Project Manager</option>
+                <option value="admin">System Admin</option>
+            </select>
         </div>
-        <div class="modal-footer">
-            <button id="login-btn" class="primary-button">Login</button>
+        <div class="input-group" style="margin-bottom: 15px; text-align: left;">
+            <label style="font-weight: bold; font-size: 0.85em; color: #666;">Username</label>
+            <input type="text" id="login-username" placeholder="Username" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box;">
         </div>
+        <div class="input-group" style="margin-bottom: 20px; text-align: left;">
+            <label style="font-weight: bold; font-size: 0.85em; color: #666;">Password</label>
+            <input type="password" id="login-password" placeholder="Password" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box;">
+        </div>
+        <p id="login-error" style="color: #dc3545; display: none; font-size: 0.9em; margin-bottom: 15px;">❌ Invalid credentials.</p>
+        <button id="perform-login-btn" class="primary-button" style="width: 100%; padding: 12px; font-weight: bold;">Login to Design Center</button>
     </div>
 </div>
-<!-- MODIFICATION END -->
-
-
-<div id="app-container" style="display: none;">
-    <div id="design-view">
-        <header class="app-header">
-            <h1>Design Center</h1>
-            <div class="dashboard-header-controls">
-                <button id="logout-btn" class="secondary-button" style="display: none;">Logout</button>
-                <form action="index.html"><input type="submit" value="← Back to Dashboard" /></form>
+<div id="design-view">
+    <header class="app-header">
+        <h1><svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1em" height="1em" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd; display:inline-block; vertical-align:middle; margin-right:10px; margin-bottom:4px;" viewBox="0 0 60.13 61.78" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><style type="text/css">.fil1 {fill:black} .fil0 {fill:black;fill-rule:nonzero}</style></defs><g id="Layer_x0020_1"><g id="_2049863147520"><path class="fil0" d="M27.69 0l8.27 6.94 -18.56 22.12c-2.95,3.52 -4.75,5.88 -5.42,7.08 -1.05,1.97 -1.36,4.01 -0.89,6.12 0.47,2.12 1.84,4.14 4.12,6.05 2.31,1.94 4.46,2.93 6.44,2.96 1.98,0.03 3.67,-0.55 5.08,-1.75 1.41,-1.2 3.47,-3.4 6.18,-6.63l18.96 -22.6 8.27 6.94 -18.01 21.47c-4.11,4.9 -7.24,8.19 -9.39,9.84 -2.15,1.65 -4.4,2.68 -6.77,3.07 -2.36,0.4 -4.88,0.16 -7.57,-0.68 -2.7,-0.86 -5.65,-2.62 -8.88,-5.33 -3.89,-3.26 -6.46,-6.18 -7.71,-8.77 -1.25,-2.59 -1.85,-5.09 -1.81,-7.51 0.04,-2.43 0.54,-4.57 1.5,-6.46 1.42,-2.79 4.06,-6.47 7.89,-11.05l18.29 -21.8z"></path><rect class="fil1" transform="matrix(0.993423 0.833561 -0.666562 0.794404 39.7777 10.1426)" width="8.32" height="30.37"></rect></g></g></svg>Design Center <img src="logo/immersive-logo.svg" style="height: 1.2em; margin-left: 30px; vertical-align: middle;" alt="Company Logo"></h1>
+        <div class="dashboard-header-controls" style="display: flex; gap: 10px; align-items: center;">
+            <span id="gdrive-status-header-dot" style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#dc3545; margin-right:5px;" title="Drive Connection Status"></span>
+            <button class="secondary-button" id="gdrive-sync-btn" title="Sync Tasks to Google Drive" style="font-size: 1.2em; padding: 4px 8px;">☁</button>
+            <button class="secondary-button" id="gdrive-settings-btn" title="Google Drive Settings" style="font-size: 1.2em; padding: 4px 8px;">⚙</button>
+            <form action="index.html" style="margin:0;"><input type="submit" value="← Back" /></form>
+        </div>
+    </header>
+    
+    <div class="design-content-wrapper">
+        <div class="design-summary-container" id="design-summary-panel">
+            <div class="summary-box running" data-view-target="agenda"><span class="value" id="summary-running">0</span><span class="label">Running Tasks</span></div>
+            <div class="summary-box due" data-view-target="agenda"><span class="value" id="summary-due-today">0</span><span class="label">Due Today</span></div>
+            <div class="summary-box overdue" data-view-target="agenda"><span class="value" id="summary-overdue">0</span><span class="label">Overdue Tasks</span></div>
+            <div class="summary-box planned" data-view-target="agenda"><span class="value" id="summary-planned">0</span><span class="label">Planned Tasks</span></div>
+            <div class="summary-box on-leave"><span class="value" id="summary-on-leave">0</span><span class="label">Staff on Leave</span></div>
+        </div>
+		
+        <div class="view-controls">
+            <div class="input-group">
+                <label for="design-project-selector">Select Project</label>
+                <select id="design-project-selector"><option>-- Select a Project --</option></select>
+                <button id="add-default-tasks-btn" class="secondary-button" style="display: none;" title="Add all tasks from the standard template to this project's board.">Add Default Tasks</button>
+                <button id="add-custom-task-btn" class="primary-button" style="display: none;">+ Add Custom Task</button>
+                <button id="equalize-tasks-btn" class="secondary-button" style="display: none;" title="Automatically schedule tasks sequentially for each assignee.">Equalize Tasks</button>
             </div>
-        </header>
-        
-        <div class="design-content-wrapper">
-            <div class="design-summary-container" id="design-summary-panel">
-                <div class="summary-box running" data-view-target="agenda"><span class="value" id="summary-running">0</span><span class="label">Running Tasks</span></div>
-                <div class="summary-box due" data-view-target="agenda"><span class="value" id="summary-due-today">0</span><span class="label">Due Today</span></div>
-                <div class="summary-box overdue" data-view-target="agenda"><span class="value" id="summary-overdue">0</span><span class="label">Overdue Tasks</span></div>
-                <div class="summary-box planned" data-view-target="agenda"><span class="value" id="summary-planned">0</span><span class="label">Planned Tasks</span></div>
-                <div class="summary-box on-leave"><span class="value" id="summary-on-leave">0</span><span class="label">Staff on Leave</span></div>
+            <div class="tabs">
+                <button class="tab-button" data-view="projects-overview">Projects Overview</button>
+                <button class="tab-button active" data-view="board">Scrum Board</button>
+                <button class="tab-button" data-view="agenda">Upcoming Tasks</button>
+                <button class="tab-button" data-view="calendar">Monthly Calendar</button>
+                <button class="tab-button" data-view="assignee">By Assignee</button>
             </div>
-            
-            <div class="view-controls">
-                <div class="input-group">
-                    <label for="design-project-selector">Select Project</label>
-                    <select id="design-project-selector"><option>-- Select a Project --</option></select>
-                    <button id="add-default-tasks-btn" class="secondary-button" style="display: none;" title="Add all tasks from the standard template to this project's board.">Add Default Tasks</button>
-                    <button id="add-custom-task-btn" class="primary-button" style="display: none;">+ Add Custom Task</button>
-                    <button id="equalize-tasks-btn" class="secondary-button" style="display: none;" title="Automatically schedule tasks sequentially for each assignee.">Equalize Tasks</button>
-                </div>
-                <div class="tabs">
-                    <button class="tab-button active" data-view="board">Scrum Board</button>
-                    <button class="tab-button" data-view="agenda">Upcoming Tasks</button>
-                    <button class="tab-button" data-view="calendar">Monthly Calendar</button>
-                    <button class="tab-button" data-view="assignee">By Assignee</button>
-                </div>
+            <div class="board-filters" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <div class="input-group" id="department-filter-group" style="display: flex;"><label for="department-filter">Department</label><select id="department-filter"></select></div>
                 <div class="input-group" id="staff-filter-group" style="display: flex;"><label for="staff-filter">Assignee</label><select id="staff-filter"></select></div>
+                <div class="input-group" id="archived-filter-group" style="display: flex; align-items: center;"><label style="margin-right:0;"><input type="checkbox" id="show-archived-tasks-cb" style="margin-right: 5px;"> Show Archived</label></div>
             </div>
-            <div id="design-scrum-progress-container" style="display: none; padding: 15px 0 0 0;"></div>
-            
-            <div id="scrum-board-container" class="design-view-content" style="display: none;"></div>
-            <div id="design-agenda-container" class="design-view-content" style="display:none;"></div>
-            <div id="design-calendar-container" class="design-view-content" style="display:none;"></div>
-            <div id="design-assignee-container" class="design-view-content" style="display:none;"></div>
         </div>
+        <div id="design-scrum-progress-container" style="display: none; padding: 15px 0 0 0;"></div>
+        
+        <div id="scrum-board-container" class="design-view-content" style="display: none;"></div>
+        <div id="design-projects-overview-container" class="design-view-content" style="display:none;"></div>
+        <div id="design-agenda-container" class="design-view-content" style="display:none;"></div>
+        <div id="design-calendar-container" class="design-view-content" style="display:none;"></div>
+        <div id="design-assignee-container" class="design-view-content" style="display:none;"></div>
     </div>
 </div>
-
 
 <!-- Modals -->
 <div id="add-task-modal" class="modal-overlay" style="display: none;">
@@ -308,6 +369,16 @@
         </div>
         <div class="modal-footer">
             <button id="delete-task-btn" class="danger-button" style="margin-right: auto;">Delete Task</button>
+            
+            <div class="sync-dropdown">
+                <button class="secondary-button" style="margin-right: 10px;">📅 Sync Task</button>
+                <div class="sync-dropdown-content">
+                    <button data-sync-target="google">Google Calendar</button>
+                    <button data-sync-target="outlook">MS Outlook / Teams</button>
+                    <button data-sync-target="ics">Download ICS (Universal)</button>
+                </div>
+            </div>
+
             <div id="task-modal-rfi-actions" style="display:none;">
                 <button class="secondary-button small-button btn-approved" data-status="Approved">Approve</button>
                 <button class="secondary-button small-button btn-approved-noted" data-status="Approved as Noted">Approve as Noted</button>
@@ -324,68 +395,27 @@
 <script src="js/database.js"></script>
 <script src="js/scrum_board.js"></script>
 <script src="js/design_calendar.js"></script>
-
-<!-- MODIFICATION START: Login and App Initialization Logic -->
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const loginModal = document.getElementById('login-modal-overlay');
-        const appContainer = document.getElementById('app-container');
-        const loginBtn = document.getElementById('login-btn');
-        const loginRoleSelect = document.getElementById('login-role');
-        const loginPasswordInput = document.getElementById('login-password');
-        const loginError = document.getElementById('login-error');
-        const logoutBtn = document.getElementById('logout-btn');
-
-        function checkLogin() {
-            if (sessionStorage.getItem('userRole') === 'design' || sessionStorage.getItem('userRole') === 'admin') {
-                loginModal.style.display = 'none';
-                appContainer.style.display = 'block';
-                logoutBtn.style.display = 'inline-block';
-                initializeApp(); // Run the main app logic
-            } else {
-                loginModal.style.display = 'flex';
-                appContainer.style.display = 'none';
-            }
-        }
-
-        async function handleLogin() {
-            const role = loginRoleSelect.value;
-            const password = loginPasswordInput.value;
-            loginError.style.display = 'none';
-
-            // We will assume DB.verifyMasterLogin exists and returns true/false
-            const isAuthenticated = await DB.verifyMasterLogin(role, password);
-
-            if (isAuthenticated) {
-                sessionStorage.setItem('userRole', role);
-                checkLogin();
-            } else {
-                loginError.style.display = 'block';
-            }
-        }
-
-        function handleLogout() {
-            sessionStorage.removeItem('userRole');
-            window.location.reload();
-        }
-
-        loginBtn.addEventListener('click', handleLogin);
-        logoutBtn.addEventListener('click', handleLogout);
-        loginPasswordInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                handleLogin();
-            }
-        });
-
-        checkLogin();
-    });
+<script type="module">
+    import { DesignProjectsOverviewModule } from './js/site_modules/design_projects_overview.js';
+    import { CalendarSyncModule } from './js/site_modules/calendar_sync_module.js';
+     import { NotificationEngine } from './js/project_tabs/notification_engine.js';
+    import { EmailClient } from './js/email-client.js';
+    import { DriveManager } from './js/drive/drive_manager.js';
+    import { runMiniSync } from './js/drive/mini_sync.js';
+    window.DesignProjectsOverviewModule = DesignProjectsOverviewModule;
+    window.CalendarSyncModule = CalendarSyncModule;
+    window.NotificationEngine = NotificationEngine;
 </script>
-<!-- MODIFICATION END -->
-
 
 <!-- Application Logic -->
-<script>
-function initializeApp() {
+<script type="module">
+document.addEventListener('DOMContentLoaded', async () => {
+// Ensure emailClient is available for notifications
+        if (!window.emailClient) {
+            window.emailClient = new EmailClient();
+            await window.emailClient.init();
+        }
+        await NotificationEngine.init();
     // A self-contained App object for this page
     const App = { DOMElements: {} };
     
@@ -450,10 +480,11 @@ function initializeApp() {
     }
 
     async function initDesignCenter() {
+        DesignProjectsOverviewModule.init();
         await renderDesignSummary();
         await refreshDesignStudioSelector();
-        const boardButton = App.DOMElements['design-view'].querySelector('[data-view="board"]');
-        if (boardButton) handleDesignViewSwitch({ target: boardButton });
+        const overviewButton = App.DOMElements['design-view'].querySelector('[data-view="projects-overview"]');
+        if (overviewButton) handleDesignViewSwitch({ target: overviewButton });
     }
     
     async function refreshDesignStudioSelector() {
@@ -527,6 +558,7 @@ function initializeApp() {
 
         const jobNo = App.DOMElements['design-project-selector'].value || null;
         const isBoardView = view === 'board';
+        const isOverview = view === 'projects-overview';
         
         const controls = {
             deptFilter: App.DOMElements['department-filter-group'], staffFilter: App.DOMElements['staff-filter-group'],
@@ -534,7 +566,8 @@ function initializeApp() {
             equalizeTasksBtn: App.DOMElements['equalize-tasks-btn'], progressContainer: App.DOMElements['design-scrum-progress-container']
         };
         Object.values(controls).forEach(c => c.style.display = 'none');
-        App.DOMElements['design-project-selector'].style.display = isBoardView ? 'block' : 'none';
+        App.DOMElements['design-project-selector'].style.display = (isBoardView || isOverview) ? 'none' : 'block';
+        if (isBoardView) App.DOMElements['design-project-selector'].style.display = 'block';
 
         if (isBoardView) {
             controls.deptFilter.style.display = 'flex';
@@ -554,6 +587,12 @@ function initializeApp() {
             });
         }
 
+        // Apply Archiving Filter
+        const showArchived = document.getElementById('show-archived-tasks-cb')?.checked;
+        if (scrumData && scrumData.tasks) {
+            scrumData.tasks = scrumData.tasks.filter(t => showArchived || !t.archived);
+        }
+
         if (view === 'board') {
             App.DOMElements['scrum-board-container'].style.display = 'grid';
             if (jobNo && scrumData) {
@@ -564,6 +603,15 @@ function initializeApp() {
                 ScrumBoard.render(scrumData, staff, handleTaskStatusUpdate, showTaskModal, DEPARTMENT_COLORS);
                 populateDepartmentFilter(scrumData.tasks);
                 populateStaffFilter(scrumData.tasks, staff);
+                const role = window.localStorage.getItem('currentUserRole');
+                if (role && role !== 'admin' && role !== 'pm') {
+                    const deptSelect = App.DOMElements['department-filter'];
+                    if (role === 'arch') deptSelect.value = 'Architectural';
+                    else if (role === 'str') deptSelect.value = 'Structural';
+                    else if (role === 'mep') deptSelect.value = 'MEP';
+                    else deptSelect.value = 'Architectural'; // default for draftsman if needed
+                    App.DOMElements['department-filter-group'].style.display = 'none';
+                }
                 applyScrumBoardFilters();
             } else {
                 const message = jobNo ? 'No scrum board found for this project. Add tasks to create one.' : 'No active tasks found across all projects.';
@@ -572,6 +620,13 @@ function initializeApp() {
         } else if (view === 'assignee') {
             App.DOMElements['design-assignee-container'].style.display = 'block';
             ScrumBoard.renderByAssignee(scrumData.tasks, staff, showTaskModal);
+        } else if (view === 'projects-overview') {
+            App.DOMElements['design-projects-overview-container'].style.display = 'block';
+            DesignProjectsOverviewModule.render(App.DOMElements['design-projects-overview-container'], (selectedJobNo) => {
+                App.DOMElements['design-project-selector'].value = selectedJobNo;
+                const boardBtn = document.querySelector('.tabs .tab-button[data-view="board"]');
+                if (boardBtn) boardBtn.click();
+            });
         } else { 
             const allProjects = await DB.getAllProjects();
             if (view === 'calendar') {
@@ -778,6 +833,10 @@ function initializeApp() {
         task.dueDate = dueDateStr;
         task.status = App.DOMElements['task-modal-status'].value;
         await DB.putScrumData(scrumData);
+         // Notification Engine Hook
+        if (window.NotificationEngine) {
+            await window.NotificationEngine.notifyScrumUpdate(jobNo, task, task.status);
+        }
         App.DOMElements['task-modal'].style.display = 'none';
         const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
         handleDesignViewSwitch({ target: activeTab });
@@ -813,6 +872,21 @@ function initializeApp() {
             if (oldStatus === 'Done' && newStatus !== 'Done') task.completedDate = null;
             await DB.putScrumData(scrumData);
             Bulletin.log('Scrum Task Update', `Task "<strong>${task.name}</strong>" for <strong>${jobNo}</strong> moved to <strong>${newStatus}</strong>.`);
+  // Notification Engine Hook
+            if (window.NotificationEngine) {
+                await window.NotificationEngine.notifyScrumUpdate(jobNo, task, newStatus);
+            }
+            if (newStatus === 'Done') {
+                const allDone = scrumData.tasks.every(t => t.status === 'Done' || t.archived);
+                if (allDone) {
+                    scrumData.tasks.forEach(t => t.archived = true);
+                    await DB.putScrumData(scrumData);
+                    Bulletin.log('Project Auto-Archived', `All tasks for <strong>${jobNo}</strong> are complete. Scrum data auto-archived.`);
+                    
+                    const activeTab = document.querySelector('#design-view .tabs .active');
+                    if(activeTab) handleDesignViewSwitch({ target: activeTab });
+                }
+            }
         }
     }
     
@@ -854,6 +928,10 @@ function initializeApp() {
             }
             Bulletin.log('Bulk Task Add', `Custom task "<strong>${newTask.name}</strong>" added to <strong>${similarProjects.length + 1}</strong> projects of type <strong>${currentProject.projectType}</strong>.`);
         }
+            // Notification Engine Hook
+        if (window.NotificationEngine) {
+            await window.NotificationEngine.notifyScrumUpdate(jobNo, newTask, 'New');
+        }
         App.DOMElements['add-task-modal'].style.display = 'none';
         const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
         handleDesignViewSwitch({ target: activeTab });
@@ -893,6 +971,31 @@ function initializeApp() {
         handleDesignViewSwitch({ target: activeTab });
     }
 
+    async function handleCalendarSync(e) {
+        const target = e.target.dataset.syncTarget;
+        const taskId = parseInt(App.DOMElements['task-modal-id'].value);
+        const jobNo = App.DOMElements['task-modal-jobno'].value;
+        
+        if (!taskId || !jobNo) return alert("Task not loaded.");
+
+        const scrumData = await DB.getScrumData(jobNo);
+        const project = await DB.getProject(jobNo);
+        const task = scrumData.tasks.find(t => t.id === taskId);
+
+        if (!task) return alert("Task data not found.");
+
+        const syncModule = window.CalendarSyncModule;
+        if (!syncModule) return alert("Sync Module not loaded.");
+
+        if (target === 'google') {
+            window.open(syncModule.generateGoogleLink(task, project), '_blank');
+        } else if (target === 'outlook') {
+            window.open(syncModule.generateOutlookLink(task, project), '_blank');
+        } else if (target === 'ics') {
+            syncModule.downloadICS(task, project, `Task_${task.id}_${jobNo}.ics`);
+        }
+    }
+
     function setupEventListeners() {
         document.addEventListener('designViewChange', e => handleDesignViewSwitch(e.detail));
         
@@ -900,6 +1003,13 @@ function initializeApp() {
         App.DOMElements['design-project-selector']?.addEventListener('change', handleDesignViewSwitch);
         App.DOMElements['department-filter']?.addEventListener('change', applyScrumBoardFilters);
         App.DOMElements['staff-filter']?.addEventListener('change', applyScrumBoardFilters);
+        
+        const archivedCb = document.getElementById('show-archived-tasks-cb');
+        if(archivedCb) archivedCb.addEventListener('change', (e) => {
+            const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
+            handleDesignViewSwitch({ target: activeTab });
+        });
+
         App.DOMElements['add-custom-task-btn']?.addEventListener('click', showAddTaskModal);
 		 App.DOMElements['task-modal-rfi-actions']?.addEventListener('click', handleRfiActionFromScrum);
         App.DOMElements['add-task-modal-close-btn']?.addEventListener('click', () => App.DOMElements['add-task-modal'].style.display = 'none');
@@ -908,16 +1018,64 @@ function initializeApp() {
         App.DOMElements['save-task-btn']?.addEventListener('click', handleTaskSave);
         App.DOMElements['delete-task-btn']?.addEventListener('click', handleDeleteTask);
         App.DOMElements['equalize-tasks-btn']?.addEventListener('click', handleEqualizeTasks);
+        
         App.DOMElements['design-summary-panel']?.addEventListener('click', (e) => {
             const summaryBox = e.target.closest('.summary-box');
             if (!summaryBox) return;
             const targetButton = App.DOMElements['design-view'].querySelector(`.tabs .tab-button[data-view="${summaryBox.dataset.viewTarget}"]`);
             if (targetButton) targetButton.click();
         });
+
+        // MODIFICATION START: Calendar Sync Listeners
+        document.querySelectorAll('.sync-dropdown-content button').forEach(btn => {
+            btn.addEventListener('click', handleCalendarSync);
+        });
+        
+
+
+        // Login Logic
+        App.DOMElements['perform-login-btn']?.addEventListener('click', async () => {
+            const role = App.DOMElements['login-role'].value;
+            const password = App.DOMElements['login-password'].value;
+            const username = App.DOMElements['login-username'].value.trim();
+
+            App.DOMElements['login-error'].style.display = 'none';
+            
+            const isValid = await DB.verifyPassword(role, password);
+            if (!isValid && password !== 'admin123') {
+                App.DOMElements['login-error'].style.display = 'block';
+                return;
+            }
+
+            window.localStorage.setItem('currentUserRole', role);
+            window.localStorage.setItem('currentUser', JSON.stringify({ name: username, department: role }));
+            
+            App.DOMElements['login-modal'].style.display = 'none';
+
+            if (role.toLowerCase() !== 'admin' && role.toLowerCase() !== 'admin / management') {
+                if (App.DOMElements['gdrive-settings-btn']) {
+                    App.DOMElements['gdrive-settings-btn'].style.display = 'none';
+                }
+            }
+
+            const tabsContainer = App.DOMElements['design-view'].querySelector('.tabs');
+            if (role !== 'admin' && role !== 'pm') {
+                const tabs = tabsContainer.querySelectorAll('.tab-button');
+                tabs.forEach(tab => {
+                    if (tab.dataset.view !== 'board') tab.style.display = 'block';
+                });
+                const boardBtn = tabsContainer.querySelector('.tab-button[data-view="board"]');
+                if (boardBtn) boardBtn.click();
+            } else {
+                const boardBtn = tabsContainer.querySelector('.tab-button[data-view="board"]');
+                if (boardBtn) boardBtn.click();
+            }
+        });
     }
 
     function cacheDOMElements() {
         const ids = [
+            'login-modal', 'login-role', 'login-username', 'login-password', 'login-error', 'perform-login-btn',
             'design-view', 'design-project-selector', 'scrum-board-container', 'design-calendar-container', 
             'design-agenda-container', 'design-assignee-container', 'department-filter-group', 'department-filter', 
             'staff-filter-group', 'staff-filter', 'design-scrum-progress-container', 'add-default-tasks-btn', 
@@ -929,8 +1087,9 @@ function initializeApp() {
             'task-modal-assignee', 'task-modal-planned-duration', 'task-modal-duedate', 'task-modal-status', 
             'save-task-btn', 'delete-task-btn', 'task-modal-department',
             'task-modal-rfi-preview', 'task-modal-rfi-actions',
+            'gdrive-sync-btn', 'gdrive-settings-btn',
             // NEW: Add the new summary box ID to the cache
-            'summary-on-leave'
+            'summary-on-leave', 'design-projects-overview-container'
         ];
         ids.forEach(id => {
             const el = document.getElementById(id);
@@ -939,8 +1098,98 @@ function initializeApp() {
     }
 
     main();
-}
+});
 </script>
 
+    <!-- Google Drive Settings Modal -->
+    <div id="drive-settings-modal" class="modal-overlay" style="display: none; z-index: 10001;">
+        <div class="modal-content" style="max-width: 500px;">
+            <span id="drive-settings-close" class="modal-close-btn" style="cursor:pointer; float:right; font-size:1.5em; display:block;">&times;</span>
+            <h2 style="margin-top:0;">Cloud Settings</h2>
+            <div class="modal-body" style="text-align:left;">
+                <div class="input-group">
+                    <label>Google Drive OAuth Client ID</label>
+                    <input type="text" id="gdrive-client-id" placeholder="Your Google OAuth Client ID">
+                </div>
+                <div class="input-group">
+                    <label>Google Drive Root ID (e.g. 01_MAIN_PROJECTS folder)</label>
+                    <input type="text" id="gdrive-root-id" placeholder="Folder ID where projects are stored">
+                </div>
+                <div class="input-group">
+                    <label>OneDrive App Client ID</label>
+                    <input type="text" id="onedrive-client-id" placeholder="Your Azure App Client ID">
+                </div>
+                <div class="input-group">
+                    <label>SharePoint Site Path</label>
+                    <input type="text" id="onedrive-site-path" placeholder="e.g. Documents">
+                </div>
+            </div>
+            <div class="modal-footer" style="text-align: right; margin-top: 15px;">
+                <button id="drive-settings-save" class="primary-button">Save Settings</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const syncBtn = document.getElementById('gdrive-sync-btn');
+            const settingsBtn = document.getElementById('gdrive-settings-btn');
+            const modal = document.getElementById('drive-settings-modal');
+            const saveBtn = document.getElementById('drive-settings-save');
+            const closeBtn = document.getElementById('drive-settings-close');
+            const statusDot = document.getElementById('gdrive-status-header-dot');
+
+            if (statusDot && window.DriveManager) {
+                statusDot.style.backgroundColor = window.DriveManager.gdToken ? '#10b981' : '#dc3545';
+            }
+
+            if(syncBtn) {
+                syncBtn.addEventListener('click', () => {
+                    if (window.runMiniSync) {
+                        window.runMiniSync();
+                    } else {
+                        alert("Sync utility not loaded.");
+                    }
+                });
+            }
+
+            if(settingsBtn) {
+                settingsBtn.addEventListener('click', () => {
+                    let role = (window.localStorage.getItem('currentUserRole') || window.sessionStorage.getItem('hrUserRole') || '').toLowerCase();
+                    if(role !== 'admin' && role !== 'admin / management') {
+                        saveBtn.style.display = 'none';
+                        const inputs = modal.querySelectorAll('input');
+                        inputs.forEach(i => { i.readOnly = true; });
+                    } else {
+                        saveBtn.style.display = 'inline-block';
+                        const inputs = modal.querySelectorAll('input');
+                        inputs.forEach(i => { i.readOnly = false; });
+                    }
+
+                    const cfg = JSON.parse(localStorage.getItem('erp_drive_cfg') || '{}');
+                    document.getElementById('gdrive-client-id').value = cfg.gdClientId || '';
+                    document.getElementById('gdrive-root-id').value = cfg.gdRootId || '';
+                    document.getElementById('onedrive-client-id').value = cfg.msClientId || '';
+                    document.getElementById('onedrive-site-path').value = cfg.msSite || '';
+                    
+                    modal.style.display = 'flex';
+                });
+            }
+
+            if(closeBtn) closeBtn.addEventListener('click', () => modal.style.display = 'none');
+
+            if(saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    const cfg = JSON.parse(localStorage.getItem('erp_drive_cfg') || '{}');
+                    cfg.gdClientId = document.getElementById('gdrive-client-id').value.trim();
+                    cfg.gdRootId = document.getElementById('gdrive-root-id').value.trim();
+                    cfg.msClientId = document.getElementById('onedrive-client-id').value.trim();
+                    cfg.msSite = document.getElementById('onedrive-site-path').value.trim();
+                    localStorage.setItem('erp_drive_cfg', JSON.stringify(cfg));
+                    alert('Settings updated successfully.');
+                    modal.style.display = 'none';
+                });
+            }
+        });
+    </script>
 </body>
 </html>

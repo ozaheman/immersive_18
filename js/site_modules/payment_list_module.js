@@ -1,8 +1,12 @@
 export const PaymentListModule = {
     init: (domElements, context) => {
-        domElements.newBtn.addEventListener('click', () => PaymentListModule.showModal(null, domElements, context));
-        domElements.modalElements.saveBtn.addEventListener('click', () => PaymentListModule.handleSave(domElements.modalElements, context));
-        domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        if (domElements.newBtn) {
+            domElements.newBtn.addEventListener('click', () => PaymentListModule.showModal(null, domElements, context));
+        }
+        if (domElements.modalElements) {
+            if (domElements.modalElements.saveBtn) domElements.modalElements.saveBtn.addEventListener('click', () => PaymentListModule.handleSave(domElements.modalElements, context));
+            if (domElements.modalElements.closeBtn) domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        }
         
         const container = document.getElementById('payment-list-container');
         if (container) {
@@ -159,7 +163,7 @@ export const PaymentListModule = {
         await window.DB.putSiteData(siteData);
         
         M.modal.style.display = 'none';
-        context.onUpdate('payments');
+        await context.onUpdate('payments');
     },
 
     handleArchive: async (id, context) => {

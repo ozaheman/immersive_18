@@ -1,50 +1,93 @@
-<style>.form-container{font-family:sans-serif;font-size:10pt;color:#333}.form-grid{display:grid;grid-template-columns:160px 1fr;gap:8px 12px;align-items:center;padding:10px 0}.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid label,.form-section h4{font-weight:700;text-align:right}.form-grid input,.form-grid textarea,.form-grid select{width:100%;padding:6px;border:1px solid #ccc;border-radius:4px;box-sizing:border-box}.form-section{border:1px solid #ddd;padding:15px;margin-top:15px;border-radius:5px}.form-section h4{margin:0 0 15px;text-align:left;border-bottom:1px solid #ccc;padding-bottom:8px}.checkbox-group{display:flex;flex-wrap:wrap;gap:10px 15px;padding-left:10px}.checkbox-group label{display:flex;align-items:center;gap:5px;font-weight:400;text-align:left}</style>
-<div class="form-container">
-    <div class="form-grid-2">
-        <div class="form-section">
+<style>
+.msf-container{font-family:'Segoe UI',sans-serif;font-size:10pt;color:#333;max-width:800px;margin:0 auto}
+.msf-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:2px solid #1a237e;margin-bottom:12px;font-size:0.85em;color:#555}
+.msf-header .co-name{font-weight:700;color:#1a237e;font-size:1.1em}
+.msf-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.msf-section{border:1px solid #ddd;padding:14px;border-radius:6px;margin-bottom:12px}
+.msf-section h4{margin:0 0 12px;font-size:0.95em;color:#1a237e;border-bottom:2px solid #c5cae9;padding-bottom:6px}
+.msf-row{display:grid;grid-template-columns:160px 1fr;gap:6px 12px;align-items:center;margin-bottom:8px}
+.msf-row label{font-weight:600;font-size:0.88em;color:#555;text-align:right}
+.msf-row input,.msf-row textarea,.msf-row select{width:100%;padding:6px 8px;border:1px solid #ccc;border-radius:4px;box-sizing:border-box;font-size:0.9em}
+.msf-row .auto-val{background:#f9fafb;font-weight:600;color:#333;padding:6px 0}
+.msf-checks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.msf-checks label{font-weight:400;font-size:0.88em;display:flex;align-items:center;gap:4px;cursor:pointer}
+.msf-comments{width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;box-sizing:border-box;font-size:0.9em}
+@media print{.msf-section{break-inside:avoid}}
+</style>
+<div class="msf-container">
+    <!-- HEADER -->
+    <div class="msf-header">
+        <span class="client-field">[Client Name]</span>
+        <span class="co-name">Urban Axis</span>
+        <span>Main Contractor</span>
+    </div>
+
+    <!-- PROJECT INFO + REFERENCE -->
+    <div class="msf-grid">
+        <div class="msf-section">
             <h4>Project Info</h4>
-            <div class="form-grid">
-                <label>Client/Owner:</label> <span class="client-field">[Client Name]</span>
-                <label>Project:</label> <span class="project-field">[Project Description]</span>
-            </div>
+            <div class="msf-row"><label>Client/Owner:</label><span class="auto-val client-field">[Client Name]</span></div>
+            <div class="msf-row"><label>Project:</label><span class="auto-val project-field">[Project Name]</span></div>
         </div>
-        <div class="form-section">
-            <h4>Reference</h4>
-            <div class="form-grid">
-                <label>Plot:</label> <span class="plot-field">[Plot No]</span>
-                <label>Ref. No.:</label> <input type="text" value="MS / ## - Rev. / 00" />
-                <label>Date:</label> <input type="date" />
-            </div>
+        <div class="msf-section" style="background:#f5f3ff; border-color:#ddd6fe;">
+            <h4 style="color:#5b21b6; border-color:#c4b5fd;">Reference</h4>
+            <div class="msf-row"><label>Plot:</label><input type="text" class="plot-field" value="[Plot No]" placeholder="Plot No"></div>
+            <div class="msf-row"><label>Ref. No.:</label><input type="text" class="ref-no-field" value="MS / ## - Rev. / 00" style="font-weight:bold; color:#5b21b6;"></div>
+            <div class="msf-row"><label>Date:</label><input type="date" class="ref-date-field"></div>
         </div>
     </div>
-    <div class="form-section">
+
+    <!-- SUBMITTAL DETAILS -->
+    <div class="msf-section">
         <h4>Submittal Details</h4>
-        <div class="form-grid">
-            <label>Originator of Submittal:</label> <input type="text">
-            <label>Material Division/Section:</label> <input type="text">
-            <label>Specs/BOQ/Drg. Ref.:</label> <input type="text">
-            <label>Material Specified:</label> <input type="text">
-            <label>Material Proposed:</label> <input type="text">
-            <label>Manufacturer/Supplier:</label> <input type="text">
-            <label>Reason for Alternative:</label> <textarea rows="2"></textarea>
-            <label>Material Description:</label> <textarea rows="3"></textarea>
+        <div class="msf-row"><label>UniFormat Classification:</label><select class="category-field"><option value="">-- Select Category --</option></select></div>
+        <div class="msf-row"><label>Type of Submission:</label>
+            <select class="type-field">
+                <option>Sample</option>
+                <option>Mockup / Workmanship</option>
+                <option>Technical Data / Catalog</option>
+                <option>Compliance Statement</option>
+            </select>
+        </div>
+        <div class="msf-row"><label>Originator of Submittal:</label><input type="text" class="originator-field"></div>
+        <div class="msf-row"><label>Material Division/Section:</label><input type="text" class="division-field"></div>
+        <div class="msf-row"><label>Specs/BOQ/Drg. Ref.:</label><input type="text" class="specs-ref-field"></div>
+        <div class="msf-row"><label>Material Specified:</label><input type="text" class="material-specified-field"></div>
+        <div class="msf-row"><label>Material Proposed:</label><input type="text" class="material-proposed-field"></div>
+        <div class="msf-row"><label>Manufacturer/Supplier:</label><input type="text" class="supplier-field"></div>
+        <div class="msf-row"><label>Reason for Alternative:</label><textarea rows="2" class="reason-field"></textarea></div>
+        <div class="msf-row"><label>Used Instead of / Replacement of:</label><textarea rows="2" class="replacement-field"></textarea></div>
+        <div class="msf-row"><label>Material Description:</label><textarea rows="3" class="description-field"></textarea></div>
+    </div>
+
+    <!-- REQUIRED ENCLOSURES / STATUS -->
+    <div class="msf-section">
+        <h4>Required Enclosures / Status</h4>
+        <div class="msf-checks">
+            <label><input type="checkbox"> Lab Report Included/Required</label>
+            <label><input type="checkbox"> Trade License Included</label>
+            <label><input type="checkbox"> Site Reference</label>
         </div>
     </div>
-    <div class="form-section">
+
+    <!-- LIST OF ENCLOSURES -->
+    <div class="msf-section">
         <h4>List of Enclosures</h4>
-        <div class="checkbox-group">
+        <div class="msf-checks">
             <label><input type="checkbox"> Vendor's Technical Literature</label>
             <label><input type="checkbox"> Compliance Statement</label>
             <label><input type="checkbox"> Test Results</label>
             <label><input type="checkbox"> Copy of Related Specs.</label>
             <label><input type="checkbox"> Samples</label>
-            <label><input type="checkbox"> List of Previous Projects done</label>
-            <label><input type="checkbox"> Others (Specify) <input type="text" style="flex-grow:1;"></label>
+            <label><input type="checkbox"> List of Previous Projects Done</label>
+            <label><input type="checkbox"> Others (Specify) <input type="text" style="flex-grow:1; min-width:100px;"></label>
         </div>
     </div>
-    <div class="form-section">
+
+    <!-- REVIEW STATUS -->
+    <div class="msf-section">
         <h4>Review Status</h4>
-        <div class="checkbox-group">
+        <div class="msf-checks">
             <label><input type="radio" name="review_status_ms"> A. Approved</label>
             <label><input type="radio" name="review_status_ms"> B. Approved As Noted</label>
             <label><input type="radio" name="review_status_ms"> C. Approved As Noted, Resubmit</label>
@@ -52,7 +95,36 @@
             <label><input type="radio" name="review_status_ms"> E. Returned Unchecked</label>
             <label><input type="radio" name="review_status_ms"> F. Incomplete, Resubmit</label>
         </div>
-        <h4>Engineer's Comments:</h4>
-        <textarea rows="4" style="width:100%"></textarea>
+    </div>
+
+    <!-- ENGINEER'S COMMENTS -->
+    <div class="msf-section">
+        <h4>Engineer's Comments</h4>
+        <textarea rows="4" class="msf-comments engineer-comments-field"></textarea>
     </div>
 </div>
+
+<script type="module">
+    // Dynamically load uniformat data if this form is opened independently or printed
+    import { UniFormatDB } from '../js/uniformat_database.js';
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        const select = document.querySelector('.category-field');
+        // Check if options are already populated by site_index injection
+        if (select && select.options.length <= 1) {
+            const options = UniFormatDB.data.map(u => 
+                `<option value="${u.code}">[${u.code}] ${u.title}</option>`
+            ).join('');
+            select.innerHTML += options;
+        }
+    });
+
+    // Also run immediately in case DOMContentLoaded already fired
+    const select = document.querySelector('.category-field');
+    if (select && select.options.length <= 1 && UniFormatDB && UniFormatDB.data) {
+        const options = UniFormatDB.data.map(u => 
+            `<option value="${u.code}">[${u.code}] ${u.title}</option>`
+        ).join('');
+        select.innerHTML += options;
+    }
+</script>

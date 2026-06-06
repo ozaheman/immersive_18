@@ -1,15 +1,17 @@
-/* START OF FILE js/database.js */
+//--- START OF FILE js/database.js ---
 
 /**
  * @module DB
  * A self-contained module for all IndexedDB operations.
  * Explicitly attached to window to support both module and non-module contexts.
  */
-(function () { // Wrap in IIFE to avoid const redeclaration errors if loaded twice
+(function () {
+    if (window.DB) return; // Prevent multiple initializations from resetting internal 'db' state
 
     let db;
+    let initPromise = null;
     const DB_NAME = 'UrbanAxisUnifiedDB';
-    const DB_VERSION = 10;
+    const DB_VERSION = 12;
 
     const STORES = {
         PROJECTS: 'projects',
@@ -23,23 +25,20 @@
         STAFF_LEAVES: 'staffLeaves',
         DESIGN_SCRUM: 'designScrum',
         BULLETIN: 'bulletin',
-        // New Stores required by your modules
         VENDORS: 'vendors',
         REFERRAL_ACCOUNTS: 'referralAccounts',
         OTHER_ACCOUNTS: 'otherAccounts',
         ASSETS: 'assets',
         LETTER_DRAFTS: 'letterDrafts',
         SENT_LETTERS: 'sentLetters',
-        RECIPIENT_HISTORY: 'recipientHistory'
+        RECIPIENT_HISTORY: 'recipientHistory',
+        OFFER_LETTERS: 'offerLetters',
+        HR_DOCUMENTS: 'hrDocuments'
     };
 
-    // ... [KEEP ALL THE INTERNAL FUNCTIONS: init, seedFinancialTemplates, makeRequest, mergeLists, mergeFiles as written in previous response] ...
-    // For brevity in this fix block, I will include the critical wrapper and assignment.
-
-    // (Paste the full content of database.js here, but ensure the end matches below)
-
     function init() {
-        return new Promise((resolve, reject) => {
+        if (initPromise) return initPromise;
+        initPromise = new Promise((resolve, reject) => {
             console.log(`Opening database ${DB_NAME} version ${DB_VERSION}...`);
             const request = indexedDB.open(DB_NAME, DB_VERSION);
 
@@ -75,7 +74,6 @@
                 createStore(STORES.STAFF_LEAVES, { keyPath: 'id', autoIncrement: true });
                 createStore(STORES.DESIGN_SCRUM, { keyPath: 'jobNo' });
                 createStore(STORES.BULLETIN, { keyPath: 'id', autoIncrement: true });
-                // New Stores
                 createStore(STORES.VENDORS, { keyPath: 'id', autoIncrement: true });
                 createStore(STORES.REFERRAL_ACCOUNTS, { keyPath: 'id', autoIncrement: true });
                 createStore(STORES.OTHER_ACCOUNTS, { keyPath: 'id', autoIncrement: true });
@@ -85,6 +83,8 @@
                 createStore(STORES.RECIPIENT_HISTORY, { keyPath: 'id', autoIncrement: true }, [
                     { name: 'by_name', keyPath: 'name', unique: true }
                 ]);
+                createStore(STORES.OFFER_LETTERS, { keyPath: 'id', autoIncrement: true });
+                createStore(STORES.HR_DOCUMENTS, { keyPath: 'id', autoIncrement: true });
             };
 
             request.onsuccess = async (event) => {
@@ -96,6 +96,7 @@
                 resolve();
             };
         });
+        return initPromise;
     }
 
     async function seedFinancialTemplates() {
@@ -115,9 +116,10 @@
         }
     }
 
-    function makeRequest(storeName, mode, action) {
+    async function makeRequest(storeName, mode, action) {
+        await init();
         return new Promise((resolve, reject) => {
-            if (!db) return reject("Database not initialized.");
+            if (!db) return reject("Database not initialized after initialization attempt.");
             if (!db.objectStoreNames.contains(storeName)) {
                 console.error(`Object store '${storeName}' not found.`);
                 return resolve([]);
@@ -129,20 +131,34 @@
             request.onsuccess = (event) => resolve(event.target.result);
         });
     }
+
+    // --- HELPER: Safely convert unknown inputs to Array ---
+    function safeArray(val) {
+        if (!val) return [];
+        if (Array.isArray(val)) return val;
+        // Handle XML parser converting single items to object wrapper { item: {...} }
+        if (typeof val === 'object' && val.item) {
+            return Array.isArray(val.item) ? val.item : [val.item];
+        }
+        // Fallback wrap in array
+        return [val];
+    }
+
     // --- HELPER: Collaborative List Merging ---
     // Merges two arrays of objects based on a unique key (e.g., 'id').
-    // If incoming item exists, update it. If not, add it.
-    function mergeLists(existingList = [], incomingList = [], uniqueKey = 'id') {
+    function mergeLists(existingList, incomingList, uniqueKey = 'id') {
         const mergedMap = new Map();
+        const eList = safeArray(existingList);
+        const iList = safeArray(incomingList);
 
         // 1. Add existing items to map
-        existingList.forEach(item => {
-            if (item && item[uniqueKey]) mergedMap.set(String(item[uniqueKey]), item);
+        eList.forEach(item => {
+            if (item && item[uniqueKey] !== undefined) mergedMap.set(String(item[uniqueKey]), item);
         });
 
         // 2. Merge incoming items (Overwrite existing if ID matches, implies newer data from import)
-        incomingList.forEach(item => {
-            if (item && item[uniqueKey]) mergedMap.set(String(item[uniqueKey]), item);
+        iList.forEach(item => {
+            if (item && item[uniqueKey] !== undefined) mergedMap.set(String(item[uniqueKey]), item);
         });
 
         return Array.from(mergedMap.values());
@@ -151,14 +167,16 @@
     // --- HELPER: Merge Files ---
     // Avoids duplication by checking Name + Category + Source
     async function mergeFiles(jobNo, source, incomingFiles) {
-        if (!incomingFiles || incomingFiles.length === 0) return;
+        const iFiles = safeArray(incomingFiles);
+        if (iFiles.length === 0) return;
 
         // Get existing files
         const existingFiles = await publicAPI.getFiles(jobNo, source);
         const transaction = db.transaction(STORES.FILES, 'readwrite');
         const store = transaction.objectStore(STORES.FILES);
 
-        for (const file of incomingFiles) {
+        for (const file of iFiles) {
+            if (!file || !file.name) continue;
             // Check if this specific file already exists
             const exists = existingFiles.some(ex =>
                 ex.name === file.name &&
@@ -181,86 +199,164 @@
             }
         }
     }
+
     // --- Public API Object ---
     const publicAPI = {
         init,
         STORES, // Expose store names for external use if needed
 
         // --- Generic CRUD Methods ---
-        get: (storeName, key) => makeRequest(storeName, 'readonly', store => store.get(key)),
+        get: (storeName, key) => {
+            if (key === null || typeof key === 'undefined' || key === '') {
+                console.warn(`[DB] Attempted to get from '${storeName}' with invalid key:`, key);
+                return Promise.resolve(null);
+            }
+            return makeRequest(storeName, 'readonly', store => store.get(key));
+        },
         getAll: (storeName) => makeRequest(storeName, 'readonly', store => store.getAll()),
         put: (storeName, data) => makeRequest(storeName, 'readwrite', store => {
             data.lastSync = new Date().toISOString();
-            // Robustness: If the keyPath property is null/undefined, remove it to allow auto-increment
             const kp = store.keyPath;
             if (kp && (data[kp] === null || data[kp] === undefined)) {
                 delete data[kp];
             }
-            return store.put(data);
+            const request = store.put(data);
+            if (window.ApiService) window.ApiService.syncToCloud(storeName, 'put', data);
+            return request;
         }),
         add: (storeName, data) => makeRequest(storeName, 'readwrite', store => {
+            data.lastSync = new Date().toISOString();
             const kp = store.keyPath;
             if (kp && (data[kp] === null || data[kp] === undefined)) {
                 delete data[kp];
             }
-            return store.add(data);
+            const request = store.add(data);
+            if (window.ApiService) window.ApiService.syncToCloud(storeName, 'add', data);
+            return request;
         }),
-        delete: (storeName, key) => makeRequest(storeName, 'readwrite', store => store.delete(key)),
+        delete: (storeName, key) => makeRequest(storeName, 'readwrite', store => {
+            const request = store.delete(key);
+            if (window.ApiService) window.ApiService.syncToCloud(storeName, 'delete', null, key);
+            return request;
+        }),
         clear: (storeName) => makeRequest(storeName, 'readwrite', store => store.clear()),
+        getDb: async () => {
+            await init();
+            return db;
+        },
 
         // --- Project Methods ---
         getProject: (jobNo) => publicAPI.get(STORES.PROJECTS, jobNo),
         getAllProjects: () => publicAPI.getAll(STORES.PROJECTS),
         putProject: (projectData) => publicAPI.put(STORES.PROJECTS, projectData),
+        deleteProject: async (jobNo) => {
+            if (!jobNo) return;
+            await init();
+            const tx = db.transaction([STORES.PROJECTS, STORES.SITE_DATA, STORES.DESIGN_SCRUM, STORES.FILES], 'readwrite');
+            
+            // Delete from direct stores
+            tx.objectStore(STORES.PROJECTS).delete(jobNo);
+            tx.objectStore(STORES.SITE_DATA).delete(jobNo);
+            tx.objectStore(STORES.DESIGN_SCRUM).delete(jobNo);
+            
+            // Delete from files store (using index)
+            const fileStore = tx.objectStore(STORES.FILES);
+            const fileIndex = fileStore.index('jobNo_source');
+            const fileRange = IDBKeyRange.bound([jobNo], [jobNo, []]);
+            let cursorRequest = fileIndex.openCursor(fileRange);
+            
+            cursorRequest.onsuccess = (e) => {
+                const cursor = e.target.result;
+                if (cursor) {
+                    fileStore.delete(cursor.primaryKey);
+                    cursor.continue();
+                }
+            };
+
+            return new Promise((resolve, reject) => {
+                tx.oncomplete = resolve;
+                tx.onerror = () => reject(tx.error);
+            });
+        },
+        deleteInvoices: async (jobNo, indices) => {
+            const project = await publicAPI.get(STORES.PROJECTS, jobNo);
+            if (!project || !project.invoices) return;
+            
+            project.invoices = project.invoices.filter((_, idx) => !indices.includes(idx));
+            return publicAPI.putProject(project);
+        },
+
+        findOrphanedEntities: async () => {
+            await init();
+            const projects = await publicAPI.getAll(STORES.PROJECTS);
+            const existingJobNos = new Set(projects.map(p => p.jobNo));
+            const orphans = [];
+
+            const storesToCheck = [STORES.SITE_DATA, STORES.DESIGN_SCRUM, STORES.FILES];
+            for (const storeName of storesToCheck) {
+                const storeData = await publicAPI.getAll(storeName);
+                storeData.forEach(item => {
+                    const jobNo = item.jobNo || item.projectJobNo; 
+                    if (jobNo && !existingJobNos.has(jobNo)) {
+                        orphans.push({ 
+                            store: storeName, 
+                            key: item.id || item.jobNo, 
+                            display: `${storeName}: ${jobNo} (ID: ${item.id || 'N/A'})` 
+                        });
+                    }
+                });
+            }
+            return orphans;
+        },
+
+        purgeEntities: async (entities) => {
+            await init();
+            for (const entity of entities) {
+                await publicAPI.delete(entity.store, entity.key);
+            }
+        },
 
         // --- Settings Methods ---
         getSetting: (id) => publicAPI.get(STORES.SETTINGS, id),
         putSetting: (data) => publicAPI.put(STORES.SETTINGS, data),
-        // --- Verification Methods ---
-        // FIX: Added verifyMasterLogin which aliases to verifyPassword to solve the error
-        verifyMasterLogin: async (role, inputPassword) => {
-            return await publicAPI.verifyPassword(role, inputPassword);
-        },
-        verifyPassword: async (role, inputPassword) => {
-            const standardizedRole = (role || '').toLowerCase().replace(/\s+/g, ''); // Standardize role
-            //alert ('role1:' + role);
-            // const settings = await publicAPI.get(STORES.SETTINGS, 'access_control');
-            // alert ('settings :' + settings);
 
-            //console.log('settings.passwords:');
-            //console.log(settings['arch']);
-            //alert('settings.passwords[role] :' + settings.passwords[role]);
+        // --- Verification Methods ---
+        verifyMasterLogin: async (role, inputPassword, inputUsername) => {
+            return await publicAPI.verifyPassword(role, inputPassword, inputUsername);
+        },
+        verifyPassword: async (role, inputPassword, inputUsername) => {
+            const standardizedRole = (role || '').toLowerCase().replace(/\s+/g, '');
+            const defaultPasswords = {
+                'site': 'site_eng@12345',
+                'siteeng': 'site_eng@12345',
+                'arch': 'arch@12345',
+                'str': 'str@12345',
+                'mep': 'mep@12345',
+                'pm': 'pm@12345',
+                'dft': 'dft@12345',
+                'contractor': 'contractor@12345',
+                'client': 'client@12345',
+                'hr': 'hr_management',
+                'admin': 'admin@12345',
+                'proc': 'proc@12345',
+                'design': 'design@12345'
+            };
+
+            if (inputUsername) {
+                console.log(`[Auth] Attempt: Role=${role}, User=${inputUsername}`);
+            }
+
             try {
                 const settings = await publicAPI.get(STORES.SETTINGS, 'access_control');
-                //alert ('role:' + role);
-                //alert ('settings.passwords[role]:' + settings.passwords[role]);
-                //alert ('settings.passwords:' + settings.passwords);
                 if (settings && settings.passwords && settings.passwords[standardizedRole]) {
-                    console.log(settings);
-                    console.log(settings.passwords);
                     return settings.passwords[standardizedRole] === inputPassword;
                 }
-                const defaultPass = {
-                    'site': 'site_eng@12345',
-                    'siteeng': 'site_eng@12345',
-                    'arch': 'arch@12345',
-                    'str': 'str@12345',
-                    'mep': 'mep@12345',
-                    'pm': 'pm@12345',
-                    'contractor': 'contractor@12345', 'client': 'client@12345',
-                    'hr': 'hr@12345',
-                    'admin': 'admin@12345',
-                    'proc': 'proc@12345', // Default for vendor management
-                    'design': 'design@12345' // Default for design center
-                }[standardizedRole];
-                return inputPassword === defaultPass || inputPassword === 'admin@12345';
             } catch (e) {
-                console.error("Password verification error:", e);
-                const fallbackPass = {
-                    'admin': 'admin@12345'
-                }[standardizedRole];
-                return inputPassword === fallbackPass || inputPassword === 'admin@12345';
+                console.error("Password verification error (Settings lookup failed):", e);
             }
+
+            const defaultPass = defaultPasswords[standardizedRole];
+            return inputPassword === defaultPass || inputPassword === 'admin@12345';
         },
 
         // --- Site Data Methods ---
@@ -273,9 +369,15 @@
         addHRData: (data) => publicAPI.add(STORES.HR_DATA, data),
         putHRData: (data) => publicAPI.put(STORES.HR_DATA, data),
         deleteHRData: (id) => publicAPI.delete(STORES.HR_DATA, id),
+        
+        getAllHRDocuments: () => publicAPI.getAll(STORES.HR_DOCUMENTS),
+        addHRDocument: (data) => publicAPI.add(STORES.HR_DOCUMENTS, data),
+        putHRDocument: (data) => publicAPI.put(STORES.HR_DOCUMENTS, data),
+        deleteHRDocument: (id) => publicAPI.delete(STORES.HR_DOCUMENTS, id),
+
         getOfficeExpenses: () => publicAPI.getAll(STORES.OFFICE_EXPENSES),
         addOfficeExpense: (data) => publicAPI.add(STORES.OFFICE_EXPENSES, data),
-        // --- NEW: Referral & Other Accounts Methods (Fixes HR JS errors) ---
+
         getAllReferralAccounts: () => publicAPI.getAll(STORES.REFERRAL_ACCOUNTS),
         addReferralAccount: (data) => publicAPI.add(STORES.REFERRAL_ACCOUNTS, data),
         deleteReferralAccount: (id) => publicAPI.delete(STORES.REFERRAL_ACCOUNTS, id),
@@ -305,14 +407,19 @@
         addSentLetter: (data) => publicAPI.add(STORES.SENT_LETTERS, data),
         deleteSentLetter: (id) => publicAPI.delete(STORES.SENT_LETTERS, id),
 
+        // --- Offer Letter Methods ---
+        getAllOfferLetters: () => publicAPI.getAll(STORES.OFFER_LETTERS),
+        putOfferLetter: (data) => publicAPI.put(STORES.OFFER_LETTERS, data),
+        deleteOfferLetter: (id) => publicAPI.delete(STORES.OFFER_LETTERS, id),
+
         // --- Recipient History Methods ---
         getRecentRecipients: async (limit = 20) => {
             const rx = await publicAPI.getAll(STORES.RECIPIENT_HISTORY);
             return rx.sort((a, b) => new Date(b.lastUsed) - new Date(a.lastUsed)).slice(0, limit);
         },
         addRecentRecipient: async (recipient) => {
+            await init();
             if (!recipient.name) return;
-            // Check if exists by name
             const tx = db.transaction(STORES.RECIPIENT_HISTORY, 'readwrite');
             const store = tx.objectStore(STORES.RECIPIENT_HISTORY);
             const index = store.index('by_name');
@@ -329,14 +436,7 @@
             });
         },
 
-        /**
-         * MODIFICATION: New data retrieval function for the Design Center.
-         * Fetches Scrum data and enriches it with assignee and project info.
-         * @param {string} [jobNo] - The job number of a specific project. If null, fetches data for all projects.
-         * @returns {Promise<{staff: Array<Object>, scrumData: Object}>} An object containing the staff list and the processed scrum data.
-         */
         getScrumBoardData: async (jobNo) => {
-            // 1. Fetch all staff members and create a lookup map
             const staffList = await publicAPI.getAll(STORES.HR_DATA);
             const staffMap = new Map(staffList.map(s => [s.id, s.name]));
 
@@ -346,20 +446,18 @@
             });
 
             if (jobNo) {
-                // 2a. Fetch scrum data for a single project
                 const scrumData = await publicAPI.get(STORES.DESIGN_SCRUM, jobNo);
                 if (scrumData && scrumData.tasks) {
-                    scrumData.tasks = scrumData.tasks.map(addAssigneeName);
+                    scrumData.tasks = safeArray(scrumData.tasks).map(addAssigneeName);
                 }
                 return { staff: staffList, scrumData: scrumData || { jobNo, tasks: [] } };
             } else {
-                // 2b. Fetch scrum data for all projects and create a cumulative view
                 const allScrumData = await publicAPI.getAll(STORES.DESIGN_SCRUM);
                 const cumulativeTasks = allScrumData.flatMap(projectScrum => {
-                    if (projectScrum && Array.isArray(projectScrum.tasks)) {
-                        return projectScrum.tasks.map(task => ({
+                    if (projectScrum && projectScrum.tasks) {
+                        return safeArray(projectScrum.tasks).map(task => ({
                             ...addAssigneeName(task),
-                            jobNo: projectScrum.jobNo // Add jobNo to each task
+                            jobNo: projectScrum.jobNo
                         }));
                     }
                     return [];
@@ -374,8 +472,6 @@
             }
         },
 
-
-        // --- MODIFICATION: New helper function to create Scrum tasks ---
         createScrumTaskFromSiteEvent: async (jobNo, { name, department, plannedDuration = 7, status = 'To Do', relatedRfiId = null }) => {
             if (!jobNo || !name || !department) {
                 console.error("Missing required data for Scrum task creation.");
@@ -386,9 +482,9 @@
                 scrumData = { jobNo, tasks: [] };
             }
 
+            scrumData.tasks = safeArray(scrumData.tasks);
             const maxId = scrumData.tasks.reduce((max, task) => Math.max(max, task.id), 999);
             const today = new Date();
-            //const dueDate = new Date(today.setDate(today.getDate() + plannedDuration)).toISOString().split('T')[0];
             const dueDate = new Date(new Date().setDate(today.getDate() + plannedDuration)).toISOString().split('T')[0];
             const newTask = {
                 id: maxId + 1,
@@ -399,14 +495,13 @@
                 dueDate: dueDate,
                 assigneeId: null,
                 dateAdded: new Date().toISOString().split('T')[0],
-                relatedRfiId: relatedRfiId // Adde
+                relatedRfiId: relatedRfiId
             };
 
             scrumData.tasks.push(newTask);
             await publicAPI.putScrumData(scrumData);
             console.log(`Scrum task created for ${jobNo}: "${name}"`);
 
-            // Log to bulletin for visibility
             if (window.App && window.App.Bulletin) {
                 window.App.Bulletin.log('Task Auto-Generated', `New task "<strong>${name}</strong>" created for project <strong>${jobNo}</strong>.`);
             }
@@ -422,11 +517,12 @@
 
         // --- Holiday Methods ---
         getHolidays: (countryCode, year) => makeRequest(STORES.HOLIDAYS, 'readonly', store => store.index('by_country_year').getAll([countryCode, year])),
-        addHolidays: (holidays, countryCode, year) => {
+        addHolidays: async (holidays, countryCode, year) => {
+            await init();
             return new Promise((resolve, reject) => {
                 const transaction = db.transaction(STORES.HOLIDAYS, 'readwrite');
                 const store = transaction.objectStore(STORES.HOLIDAYS);
-                holidays.forEach(h => store.add({ ...h, countryCode, year }));
+                safeArray(holidays).forEach(h => store.add({ ...h, countryCode, year }));
                 transaction.oncomplete = resolve;
                 transaction.onerror = reject;
             });
@@ -438,15 +534,21 @@
         deleteFile: (id) => publicAPI.delete(STORES.FILES, id),
         getFileById: (id) => publicAPI.get(STORES.FILES, id),
         updateFile: (fileData) => publicAPI.put(STORES.FILES, fileData),
-        // --- FIX: Corrected getFiles to handle null jobNo ---
+        putFile: (fileData) => publicAPI.put(STORES.FILES, fileData),
         getFiles: (jobNo, source) => {
-            // If jobNo is null/undefined, we can't use the compound index to query only by 'source'.
-            // The correct approach is to get all files and filter them in JavaScript.
             if (jobNo === null || typeof jobNo === 'undefined') {
                 return makeRequest(STORES.FILES, 'readonly', store => store.getAll())
                     .then(allFiles => allFiles.filter(file => file.source === source));
             }
-            // Otherwise, if we have a valid jobNo, use the efficient compound index.
+            
+            if (source === null || typeof source === 'undefined') {
+                return makeRequest(STORES.FILES, 'readonly', store => {
+                    const index = store.index('jobNo_source');
+                    const range = IDBKeyRange.bound([jobNo], [jobNo, []]);
+                    return index.getAll(range);
+                });
+            }
+
             return makeRequest(STORES.FILES, 'readonly', store => store.index('jobNo_source').getAll([jobNo, source]));
         },
         getFilesByCategory: (jobNo, source, category) => {
@@ -455,6 +557,7 @@
         },
         getAllFiles: () => publicAPI.getAll(STORES.FILES),
         clearFilesBySource: async (jobNo, source) => {
+            await init();
             const files = await publicAPI.getFiles(jobNo, source);
             if (files.length === 0) return;
             const transaction = db.transaction(STORES.FILES, 'readwrite');
@@ -465,12 +568,8 @@
 
         // --- COLLABORATIVE PROCESSING HELPERS ---
 
-        /**
-         * Merges imported project data with existing data.
-         * Preserves existing documents unless specifically overwritten.
-         * Merges Scrum tasks.
-         */
         processProjectImport: async (project) => {
+            await init();
             const { masterDocuments, scrumTasks, ...importedData } = project;
 
             // 1. Merge Project Details
@@ -478,18 +577,21 @@
             const mergedProject = existingProject ? { ...existingProject, ...importedData } : importedData;
 
             // Merge Invoices separately to ensure no data loss
-            if (existingProject && existingProject.invoices && importedData.invoices) {
+            if (existingProject && existingProject.invoices) {
                 mergedProject.invoices = mergeLists(existingProject.invoices, importedData.invoices, 'no');
+            } else {
+                mergedProject.invoices = safeArray(importedData.invoices);
             }
 
             await publicAPI.putProject(mergedProject);
 
-            // 2. Merge Master Files (Non-destructive)
-            if (masterDocuments?.length) {
-                await mergeFiles(importedData.jobNo, 'master', masterDocuments);
+            // 2. Merge Master Files
+            const mDocs = safeArray(masterDocuments);
+            if (mDocs.length > 0) {
+                await mergeFiles(importedData.jobNo, 'master', mDocs);
             }
 
-            // 3. Ensure Site Data Exists (Create if new, Keep if exists)
+            // 3. Ensure Site Data Exists
             const existingSiteData = await publicAPI.getSiteData(importedData.jobNo);
             if (!existingSiteData) {
                 const boqTemplateReq = await publicAPI.getFinancialTemplate('boq');
@@ -502,9 +604,9 @@
             }
 
             // 4. Merge Scrum Tasks
-            let mergedScrumTasks = scrumTasks || [];
-            if (!scrumTasks) {
-                // If import has no tasks, but we need defaults
+            let mergedScrumTasks = safeArray(scrumTasks);
+            
+            if (mergedScrumTasks.length === 0) {
                 const defaultScrumTasks = (typeof DESIGN_SCRUM_TEMPLATE !== 'undefined' ? DESIGN_SCRUM_TEMPLATE : []).map(task => ({
                     ...task, status: 'Up Next', assigneeId: null, dueDate: null, startDate: null,
                     completedDate: null, dateAdded: new Date().toISOString().split('T')[0]
@@ -514,64 +616,111 @@
 
             const existingScrumData = await publicAPI.getScrumData(importedData.jobNo);
             if (existingScrumData && existingScrumData.tasks) {
-                // Merge existing tasks with imported ones (Imported wins if IDs match)
                 mergedScrumTasks = mergeLists(existingScrumData.tasks, mergedScrumTasks, 'id');
             }
 
             await publicAPI.putScrumData({ jobNo: importedData.jobNo, tasks: mergedScrumTasks });
         },
 
-        /**
-         * Merges site update data (logs, files) with existing data.
-         * Allows multiple users to contribute logs to the same project.
-         */
         processSiteUpdateImport: async (update) => {
+            await init();
             const { siteFiles, ...importedSiteData } = update;
 
             // 1. Fetch Existing Site Data
             let existingSiteData = await publicAPI.getSiteData(update.jobNo) || { jobNo: update.jobNo };
 
-            if (!existingSiteData) {
-                existingSiteData = { jobNo: update.jobNo }; // Fallback
-            }
-
-            // 2. Merge Lists (Non-destructive)
-            // We use 'id' or 'ref' to detect duplicates/updates. 
-            // New items from different users are appended.
+            // 2. Merge Lists
             const mergedSiteData = { ...existingSiteData, ...importedSiteData };
 
-            // Specifically merge arrays that might be contributed to by different people
-            if (existingSiteData.rfiLog || importedSiteData.rfiLog) {
-                mergedSiteData.rfiLog = mergeLists(existingSiteData.rfiLog || [], importedSiteData.rfiLog || [], 'id');
-            }
-            if (existingSiteData.materialLog || importedSiteData.materialLog) {
-                mergedSiteData.materialLog = mergeLists(existingSiteData.materialLog || [], importedSiteData.materialLog || [], 'id');
-            }
-            if (existingSiteData.mom || importedSiteData.mom) {
-                // MoM usually doesn't have ID, might use date+ref, assuming 'date' for now or index based logic elsewhere.
-                // If strict merging needed, add IDs to MoM creation. For now, we append if new.
-                // Simple strategy: Combine and Dedupe by Ref string
-                const exMom = existingSiteData.mom || [];
-                const impMom = importedSiteData.mom || [];
-                // Simple concat for now, sophisticated logic requires Unique IDs on MoMs
-                // mergedSiteData.mom = [...exMom, ...impMom]; // This duplicates. 
-                // Better:
-                mergedSiteData.mom = mergeLists(exMom, impMom, 'ref');
-            }
-            if (existingSiteData.statusLog || importedSiteData.statusLog) {
-                mergedSiteData.statusLog = mergeLists(existingSiteData.statusLog || [], importedSiteData.statusLog || [], 'date');
-            }
+            mergedSiteData.rfiLog = mergeLists(existingSiteData.rfiLog, importedSiteData.rfiLog, 'id');
+            mergedSiteData.materialLog = mergeLists(existingSiteData.materialLog, importedSiteData.materialLog, 'id');
+            mergedSiteData.mom = mergeLists(existingSiteData.mom, importedSiteData.mom, 'ref');
+            mergedSiteData.statusLog = mergeLists(existingSiteData.statusLog, importedSiteData.statusLog, 'date');
 
             await publicAPI.putSiteData(mergedSiteData);
 
-            // 3. Merge Site Files (Photos, Docs)
-            if (siteFiles?.length) {
-                await mergeFiles(update.jobNo, 'site', siteFiles);
+            // 3. Merge Site Files
+            const sFiles = safeArray(siteFiles);
+            if (sFiles.length > 0) {
+                await mergeFiles(update.jobNo, 'site', sFiles);
+            }
+
+            // 4. Extract and Merge Progress & Payment Certificates to Project Level
+            const projectToUpdate = await publicAPI.getProject(update.jobNo);
+            if (projectToUpdate) {
+                let projectUpdated = false;
+
+                const impCerts = safeArray(importedSiteData.paymentCertificates);
+                if (impCerts.length > 0) {
+                    if (!projectToUpdate.paymentCertificates) projectToUpdate.paymentCertificates = [];
+                    projectToUpdate.paymentCertificates = mergeLists(projectToUpdate.paymentCertificates, impCerts, 'certNo');
+                    projectUpdated = true;
+                }
+
+                if (importedSiteData.progress !== undefined) {
+                    projectToUpdate.projectProgress = importedSiteData.progress;
+                    projectUpdated = true;
+                }
+
+                if (projectUpdated) {
+                    await publicAPI.putProject(projectToUpdate);
+                }
             }
         }
     };
 
     // EXPOSE TO WINDOW
     window.DB = publicAPI;
+
+    // --- API SERVICE AUTO-SYNC LAYER ---
+    const API_BASE_URL = 'http://localhost:8080/api';
+
+    async function netRequest(endpoint, method = 'GET', body = null) {
+        const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+        const config = { method, headers };
+        if (body) config.body = JSON.stringify(body);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+            if (!response.ok) return null;
+            if (response.status === 204) return true;
+            return await response.json();
+        } catch (error) {
+            console.error(`[CloudSync] Network Offline/Error for ${endpoint}`);
+            return null;
+        }
+    }
+
+    const ApiService = {
+        endpoints: {
+            'projects': '/projects',
+            'invoices': '/finance/invoices',
+            'paymentCertificates': '/finance/certificates',
+            'officeExpenses': '/finance/expenses',
+            'rfis': '/site/rfis',
+            'schedules': '/site/schedules',
+            'boqItems': '/site/boq',
+            'materialApprovals': '/site/materials',
+            'hrData': '/hr/staff',
+            'hrDocuments': '/hr/documents',
+            'sentLetters': '/hr/letters'
+        },
+
+        syncToCloud: async function (storeName, action, data, id) {
+            const endpoint = this.endpoints[storeName];
+            if (!endpoint) return;
+
+            try {
+                if (action === 'put' || action === 'add') {
+                    await netRequest(endpoint, 'POST', data);
+                } else if (action === 'delete') {
+                    await netRequest(`${endpoint}/${id}`, 'DELETE');
+                }
+            } catch (e) {
+                console.warn("[CloudSync] Background sync failed:", e);
+            }
+        }
+    };
+    window.ApiService = ApiService;
 
 })();

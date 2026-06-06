@@ -1,15 +1,19 @@
 export const SnagListModule = {
     init: (domElements, context) => {
-        domElements.newBtn.addEventListener('click', () => SnagListModule.showModal(null, domElements.modalElements, context));
-        domElements.container.addEventListener('click', (e) => {
-            if (e.target.closest('.edit-snag-btn')) {
-                const id = e.target.closest('.edit-snag-btn').dataset.id;
-                SnagListModule.showModal(id, domElements.modalElements, context);
-            } else if (e.target.closest('.archive-snag-btn')) {
-                const id = e.target.closest('.archive-snag-btn').dataset.id;
-                SnagListModule.handleArchive(id, context);
-            }
-        });
+        if (domElements.newBtn) {
+            domElements.newBtn.addEventListener('click', () => SnagListModule.showModal(null, domElements.modalElements, context));
+        }
+        if (domElements.container) {
+            domElements.container.addEventListener('click', (e) => {
+                if (e.target.closest('.edit-snag-btn')) {
+                    const id = e.target.closest('.edit-snag-btn').dataset.id;
+                    SnagListModule.showModal(id, domElements.modalElements, context);
+                } else if (e.target.closest('.archive-snag-btn')) {
+                    const id = e.target.closest('.archive-snag-btn').dataset.id;
+                    SnagListModule.handleArchive(id, context);
+                }
+            });
+        }
 
         const searchInput = document.getElementById('snag-search-input');
         const archiveCheckbox = document.getElementById('snag-show-archived');
@@ -22,8 +26,10 @@ export const SnagListModule = {
         if (searchInput) searchInput.addEventListener('input', triggerRender);
         if (archiveCheckbox) archiveCheckbox.addEventListener('change', triggerRender);
 
-        domElements.modalElements.saveBtn.addEventListener('click', () => SnagListModule.handleSave(domElements.modalElements, context));
-        domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        if (domElements.modalElements) {
+            if (domElements.modalElements.saveBtn) domElements.modalElements.saveBtn.addEventListener('click', () => SnagListModule.handleSave(domElements.modalElements, context));
+            if (domElements.modalElements.closeBtn) domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        }
     },
 
     render: async (jobNo, container, searchTerm = '') => {
@@ -157,20 +163,41 @@ export const SnagListModule = {
         snagItem.byEng = M.byEng.value.trim();
 
         // Handle file uploads
+        const emailAttachments = [];
         const issueFile = M.photoIssue.files[0];
         if (issueFile) {
             const dataUrl = await new Promise(r => { const reader = new FileReader(); reader.onload = e => r(e.target.result); reader.readAsDataURL(issueFile); });
             const fileRecord = { jobNo: currentJobNo, source: 'site', type: 'snag_photo', name: issueFile.name, fileType: issueFile.type, dataUrl };
             snagItem.photoIssueId = await window.DB.addFile(fileRecord);
+            emailAttachments.push({ name: issueFile.name, type: issueFile.type, dataUrl: dataUrl });
         }
         const resolvedFile = M.photoResolved.files[0];
         if (resolvedFile) {
             const dataUrl = await new Promise(r => { const reader = new FileReader(); reader.onload = e => r(e.target.result); reader.readAsDataURL(resolvedFile); });
             const fileRecord = { jobNo: currentJobNo, source: 'site', type: 'snag_photo', name: resolvedFile.name, fileType: resolvedFile.type, dataUrl };
             snagItem.photoResolvedId = await window.DB.addFile(fileRecord);
+            emailAttachments.push({ name: resolvedFile.name, type: resolvedFile.type, dataUrl: dataUrl });
         }
 
         await window.DB.putSiteData(siteData);
+        
+        const sendEmailChecked = document.getElementById('snag-send-email')?.checked;
+        if (sendEmailChecked && window.emailClient) {
+            try {
+                const project = await window.DB.getProject(currentJobNo);
+                const emails = [project.pmEmail, project.clientEmail, project.strEngEmail, project.mepEngEmail, project.contractorEmail].filter(e => e).join(', ');
+                if (emails) {
+                    const emailBody = `A Snag Item has been updated for Project: ${currentJobNo}\n\nItem/Location: ${item}\nCriticality: ${snagItem.criticality}\nSpotted By: ${snagItem.byWhom}\nDate Spotted: ${snagItem.dateSpotted}\n\nDescription:\n${snagItem.description}\n\nPlease login to the ERP system to review.`;
+                    await window.emailClient.sendDirect(emails, `SNAG UPDATE: ${item} (Criticality: ${snagItem.criticality})`, emailBody, emailAttachments);
+                }
+            } catch (err) {
+                console.error("Failed to send Snag notification email:", err);
+            }
+        }
+        
+        const emailCheckbox = document.getElementById('snag-send-email');
+        if (emailCheckbox) emailCheckbox.checked = false;
+
         M.modal.style.display = 'none';
         context.onUpdate('snags');
     },

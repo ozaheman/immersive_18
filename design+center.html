@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Urban Axis - Design Center</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme-premium-glass.css">
 
 <!-- 3D Dependencies (Three.js) - Required by constants.js MATS/PBR -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -141,16 +142,29 @@
     .scrum-card-done { background-color: #f5f5f5 !important; border-left-color: #bdbdbd !important; opacity: 0.8; }
     .scrum-card-done .scrum-card-title { text-decoration: line-through; color: #757575; }
     .scrum-card-tag[style*="background-color: #ffe119"] { color: #333; }
-    .view-controls { padding-bottom: 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+     /* Drag & Drop File Highlight */
+    .scrum-card.drag-over-file {
+        outline: 2px dashed #007bff;
+        opacity: 0.7;
+        transform: scale(1.02);
+        transition: all 0.2s ease-in-out;
+    }
+    .view-controls { padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .view-controls .input-group { margin-bottom: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+    .view-controls .input-group label { display: inline-block; margin-bottom: 0; font-size: 0.85em; white-space: nowrap; font-weight: bold; }
+    .view-controls .input-group select, .view-controls .input-group input { padding: 4px 6px; font-size: 0.85em; height: auto; margin-bottom: 0; width: auto; }
+    .view-controls .tabs { margin-bottom: 0; border-bottom: none; display: flex; gap: 1px; align-items: flex-end; }
+    .view-controls .tab-button { padding: 4px 6px; font-size: 0.75em; margin: 0; line-height: 1.2; }
+    .view-controls button:not(.tab-button) { padding: 4px 8px; font-size: 0.85em; margin: 0; height: auto; }
     .placeholder-text { text-align: center; padding-top: 50px; color: #888; }
 
     /* --- Summary & Progress --- */
     #design-scrum-progress-container h4 { margin: 0 0 8px 0; font-size: 1em; color: #333; }
     .scrum-progress-bar { display: flex; width: 100%; height: 20px; border-radius: 5px; overflow: hidden; background-color: #e9ecef; border: 1px solid #ddd; }
     .scrum-progress-segment { height: 100%; }
-    .design-summary-container { display: flex; gap: 15px; padding: 10px 0; margin-bottom: 15px; border-bottom: 1px solid #ddd; }
-    .summary-box { flex: 1; background-color: #f9f9f9; border-radius: 8px; padding: 15px; text-align: center; border: 1px solid #eee; cursor: pointer; }
-    .summary-box .value { font-size: 2em; font-weight: 600; display: block; }
+    .design-summary-container { display: flex; gap: 10px; padding: 5px 0; margin-bottom: 5px; border-bottom: 1px solid #ddd; }
+    .summary-box { flex: 1; background-color: #f9f9f9; border-radius: 6px; padding: 5px 10px; text-align: center; border: 1px solid #eee; cursor: pointer; }
+    .summary-box .value { font-size: 1.5em; font-weight: 600; display: block; }
     .summary-box .label { font-size: 0.9em; color: #555; }
     .summary-box.running .value { color: #007bff; }
     .summary-box.due .value { color: #ffc107; }
@@ -259,7 +273,7 @@
 
 <div id="design-view">
     <header class="app-header">
-        <h1>Design Center</h1>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1em" height="1em" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd; display:inline-block; vertical-align:middle; margin-right:10px; margin-bottom:4px;" viewBox="0 0 60.13 61.78" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><style type="text/css"><![CDATA[.fil1 {fill:black} .fil0 {fill:black;fill-rule:nonzero}]]></style></defs><g id="Layer_x0020_1"><g id="_2049863147520"><path class="fil0" d="M27.69 0l8.27 6.94 -18.56 22.12c-2.95,3.52 -4.75,5.88 -5.42,7.08 -1.05,1.97 -1.36,4.01 -0.89,6.12 0.47,2.12 1.84,4.14 4.12,6.05 2.31,1.94 4.46,2.93 6.44,2.96 1.98,0.03 3.67,-0.55 5.08,-1.75 1.41,-1.2 3.47,-3.4 6.18,-6.63l18.96 -22.6 8.27 6.94 -18.01 21.47c-4.11,4.9 -7.24,8.19 -9.39,9.84 -2.15,1.65 -4.4,2.68 -6.77,3.07 -2.36,0.4 -4.88,0.16 -7.57,-0.68 -2.7,-0.86 -5.65,-2.62 -8.88,-5.33 -3.89,-3.26 -6.46,-6.18 -7.71,-8.77 -1.25,-2.59 -1.85,-5.09 -1.81,-7.51 0.04,-2.43 0.54,-4.57 1.5,-6.46 1.42,-2.79 4.06,-6.47 7.89,-11.05l18.29 -21.8z"/><rect class="fil1" transform="matrix(0.993423 0.833561 -0.666562 0.794404 39.7777 10.1426)" width="8.32" height="30.37"/></g></g></svg>Design Center <img src="logo/immersive-logo.svg" style="height: 1.2em; margin-left: 15px; vertical-align: middle;" alt="Company Logo"></h1>
         <div class="dashboard-header-controls">
 		
 		<form action="index.html"><input type="submit" value="← Back to Dashboard" /></form>
@@ -291,9 +305,11 @@
                 <button class="tab-button" data-view="calendar">Monthly Calendar</button>
                 <button class="tab-button" data-view="assignee">By Assignee</button>
             </div>
-            <div class="input-group" id="department-filter-group" style="display: flex;"><label for="department-filter">Department</label><select id="department-filter"></select></div>
-            <div class="input-group" id="staff-filter-group" style="display: flex;"><label for="staff-filter">Assignee</label><select id="staff-filter"></select></div>
-            <div class="input-group" style="display: flex;"><label style="display:flex; align-items:center; gap:6px;"><input type="checkbox" id="show-archived-scrums"> Show Archived Scrums</label></div>
+            <div class="board-filters" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div class="input-group" id="department-filter-group" style="display: flex;"><label for="department-filter">Department</label><select id="department-filter"></select></div>
+                <div class="input-group" id="staff-filter-group" style="display: flex;"><label for="staff-filter">Assignee</label><select id="staff-filter"></select></div>
+                <div class="input-group" id="archived-filter-group" style="display: flex; align-items: center;"><label style="margin-right:0;"><input type="checkbox" id="show-archived-tasks-cb" style="margin-right: 5px;"> Show Archived</label></div>
+            </div>
         </div>
         <div id="design-scrum-progress-container" style="display: none; padding: 15px 0 0 0;"></div>
         
@@ -353,13 +369,23 @@
 <script type="module">
     import { DesignProjectsOverviewModule } from './js/site_modules/design_projects_overview.js';
     import { CalendarSyncModule } from './js/site_modules/calendar_sync_module.js';
+    import { NotificationEngine } from './js/project_tabs/notification_engine.js';
+    import { EmailClient } from './js/email-client.js';
+
     window.DesignProjectsOverviewModule = DesignProjectsOverviewModule;
     window.CalendarSyncModule = CalendarSyncModule;
+    window.NotificationEngine = NotificationEngine;
 </script>
 
 <!-- Application Logic -->
 <script type="module">
-document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Ensure emailClient is available for notifications
+        if (!window.emailClient) {
+            window.emailClient = new EmailClient();
+            await window.emailClient.init();
+        }
+        await NotificationEngine.init();
     // A self-contained App object for this page
     const App = { DOMElements: {} };
     
@@ -424,7 +450,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function initDesignCenter() {
-        DesignProjectsOverviewModule.init();
+        if (window.DesignProjectsOverviewModule) {
+            window.DesignProjectsOverviewModule.init();
+        }
         await renderDesignSummary();
         await refreshDesignStudioSelector();
         const overviewButton = App.DOMElements['design-view'].querySelector('[data-view="projects-overview"]');
@@ -433,11 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     async function refreshDesignStudioSelector() {
         const projects = await DB.getAllProjects();
-        const showArchived = App.DOMElements['show-archived-scrums']?.checked || false;
-        const designProjects = projects.filter(p => {
-            if (!showArchived && p.archived) return false;
-            return !(p.scopeOfWorkTypes?.['Modification'] || p.scopeOfWorkTypes?.['AOR Service']);
-        });
+        const designProjects = projects.filter(p => !(p.scopeOfWorkTypes?.['Modification'] || p.scopeOfWorkTypes?.['AOR Service']));
         const selector = App.DOMElements['design-project-selector'];
         if (!selector) return;
         const currentValue = selector.value;
@@ -450,23 +474,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function renderDesignSummary() {
         const allScrumData = await DB.getAllScrumData();
-        const allProjects = await DB.getAllProjects();
-        const projectMap = new Map(allProjects.map(p => [p.jobNo, p]));
-        const showArchived = App.DOMElements['show-archived-scrums']?.checked || false;
-        const filteredScrumData = allScrumData.filter(scrum => {
-            const project = projectMap.get(scrum.jobNo);
-            return project && (showArchived || !project.archived);
-        });
         // FIX: Correctly call DB.getAll with the store name 'staffLeaves'
-        const allStaffLeaves = await DB.getAll('staffLeaves');
-        if (!filteredScrumData) return;
+        const allStaffLeaves = await DB.getAll('staffLeaves'); 
+        if (!allScrumData) return;
         
         let running = 0, dueToday = 0, overdue = 0, planned = 0, onLeave = 0;
         const today = new Date(); 
         today.setHours(0, 0, 0, 0);
 
         // Calculate task stats
-        filteredScrumData.forEach(project => {
+        allScrumData.forEach(project => {
             (project.tasks || []).forEach(task => {
                 if (task.status === 'Done') return;
                 if (task.status === 'Up Next' || task.status === 'To Do') planned++;
@@ -542,15 +559,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Filter out archived projects' tasks unless show archived is checked
-        if (!jobNo && scrumData && scrumData.tasks) {
-            const allProjects = await DB.getAllProjects();
-            const projectMap = new Map(allProjects.map(p => [p.jobNo, p]));
-            const showArchived = App.DOMElements['show-archived-scrums']?.checked || false;
-            scrumData.tasks = scrumData.tasks.filter(task => {
-                const project = projectMap.get(task.jobNo);
-                return project && (showArchived || !project.archived);
-            });
+        // Apply Archiving Filter
+        const showArchived = document.getElementById('show-archived-tasks-cb')?.checked;
+        if (scrumData && scrumData.tasks) {
+            scrumData.tasks = scrumData.tasks.filter(t => showArchived || !t.archived);
         }
 
         if (view === 'board') {
@@ -573,11 +585,13 @@ document.addEventListener('DOMContentLoaded', () => {
             ScrumBoard.renderByAssignee(scrumData.tasks, staff, showTaskModal);
         } else if (view === 'projects-overview') {
             App.DOMElements['design-projects-overview-container'].style.display = 'block';
-            DesignProjectsOverviewModule.render(App.DOMElements['design-projects-overview-container'], (selectedJobNo) => {
-                App.DOMElements['design-project-selector'].value = selectedJobNo;
-                const boardBtn = document.querySelector('.tabs .tab-button[data-view="board"]');
-                if (boardBtn) boardBtn.click();
-            });
+            if (window.DesignProjectsOverviewModule) {
+                window.DesignProjectsOverviewModule.render(App.DOMElements['design-projects-overview-container'], (selectedJobNo) => {
+                    App.DOMElements['design-project-selector'].value = selectedJobNo;
+                    const boardBtn = document.querySelector('.tabs .tab-button[data-view="board"]');
+                    if (boardBtn) boardBtn.click();
+                });
+            }
         } else { 
             const allProjects = await DB.getAllProjects();
             if (view === 'calendar') {
@@ -784,6 +798,12 @@ document.addEventListener('DOMContentLoaded', () => {
         task.dueDate = dueDateStr;
         task.status = App.DOMElements['task-modal-status'].value;
         await DB.putScrumData(scrumData);
+        
+        // Notification Engine Hook
+        if (window.NotificationEngine) {
+            await window.NotificationEngine.notifyScrumUpdate(jobNo, task, task.status);
+        }
+
         App.DOMElements['task-modal'].style.display = 'none';
         const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
         handleDesignViewSwitch({ target: activeTab });
@@ -819,6 +839,23 @@ document.addEventListener('DOMContentLoaded', () => {
             if (oldStatus === 'Done' && newStatus !== 'Done') task.completedDate = null;
             await DB.putScrumData(scrumData);
             Bulletin.log('Scrum Task Update', `Task "<strong>${task.name}</strong>" for <strong>${jobNo}</strong> moved to <strong>${newStatus}</strong>.`);
+
+            // Notification Engine Hook
+            if (window.NotificationEngine) {
+                await window.NotificationEngine.notifyScrumUpdate(jobNo, task, newStatus);
+            }
+
+            if (newStatus === 'Done') {
+                const allDone = scrumData.tasks.every(t => t.status === 'Done' || t.archived);
+                if (allDone) {
+                    scrumData.tasks.forEach(t => t.archived = true);
+                    await DB.putScrumData(scrumData);
+                    Bulletin.log('Project Auto-Archived', `All tasks for <strong>${jobNo}</strong> are complete. Scrum data auto-archived.`);
+                    
+                    const activeTab = document.querySelector('#design-view .tabs .active');
+                    if(activeTab) handleDesignViewSwitch({ target: activeTab });
+                }
+            }
         }
     }
     
@@ -860,6 +897,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             Bulletin.log('Bulk Task Add', `Custom task "<strong>${newTask.name}</strong>" added to <strong>${similarProjects.length + 1}</strong> projects of type <strong>${currentProject.projectType}</strong>.`);
         }
+        
+        // Notification Engine Hook
+        if (window.NotificationEngine) {
+            await window.NotificationEngine.notifyScrumUpdate(jobNo, newTask, 'New');
+        }
+
         App.DOMElements['add-task-modal'].style.display = 'none';
         const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
         handleDesignViewSwitch({ target: activeTab });
@@ -931,10 +974,13 @@ document.addEventListener('DOMContentLoaded', () => {
         App.DOMElements['design-project-selector']?.addEventListener('change', handleDesignViewSwitch);
         App.DOMElements['department-filter']?.addEventListener('change', applyScrumBoardFilters);
         App.DOMElements['staff-filter']?.addEventListener('change', applyScrumBoardFilters);
-        App.DOMElements['show-archived-scrums']?.addEventListener('change', () => {
-            refreshDesignStudioSelector();
-            handleDesignViewSwitch({ target: App.DOMElements['design-view'].querySelector('.tab-button.active') });
+        
+        const archivedCb = document.getElementById('show-archived-tasks-cb');
+        if(archivedCb) archivedCb.addEventListener('change', (e) => {
+            const activeTab = App.DOMElements['design-view'].querySelector('.tabs .active');
+            handleDesignViewSwitch({ target: activeTab });
         });
+
         App.DOMElements['add-custom-task-btn']?.addEventListener('click', showAddTaskModal);
 		 App.DOMElements['task-modal-rfi-actions']?.addEventListener('click', handleRfiActionFromScrum);
         App.DOMElements['add-task-modal-close-btn']?.addEventListener('click', () => App.DOMElements['add-task-modal'].style.display = 'none');
@@ -972,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'save-task-btn', 'delete-task-btn', 'task-modal-department',
             'task-modal-rfi-preview', 'task-modal-rfi-actions',
             // NEW: Add the new summary box ID to the cache
-            'summary-on-leave', 'design-projects-overview-container', 'show-archived-scrums'
+            'summary-on-leave', 'design-projects-overview-container'
         ];
         ids.forEach(id => {
             const el = document.getElementById(id);

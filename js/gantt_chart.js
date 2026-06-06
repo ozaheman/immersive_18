@@ -397,6 +397,56 @@ window.UrbanAxisSchedule = (() => {
         svg.appendChild(gridGroup);
     };
 
+    const drawIndicators = (svg, ganttStartDate, totalDays, chartHeight, options = {}) => {
+        const zoom = CONFIG.zoomLevels[CONFIG.currentZoom];
+        const dayWidth = zoom.dayWidth;
+        const indicatorGroup = createSvgElement('g', { class: 'date-indicators' });
+        
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const drawHeight = Math.max(chartHeight, 1500);
+        
+        const offsetDays = (today.getTime() - ganttStartDate.getTime()) / (1000 * 60 * 60 * 24);
+        const xPos = offsetDays * dayWidth;
+
+        // Draw Lookahead Bands (behind the lines, but on top of grid)
+        if (options.show14DayLookahead && offsetDays >= 0 && offsetDays <= totalDays) {
+            const width = 14 * dayWidth;
+            indicatorGroup.appendChild(createSvgElement('rect', {
+                x: xPos, y: 0, width: width, height: drawHeight,
+                fill: 'rgba(255, 235, 153, 0.4)', 'pointer-events': 'none'
+            }));
+        } else if (options.show7DayLookahead && offsetDays >= 0 && offsetDays <= totalDays) {
+            const width = 7 * dayWidth;
+            indicatorGroup.appendChild(createSvgElement('rect', {
+                x: xPos, y: 0, width: width, height: drawHeight,
+                fill: 'rgba(255, 235, 153, 0.4)', 'pointer-events': 'none'
+            }));
+        }
+
+        // Draw Current Date Line
+        if (options.showCurrentDate !== false && offsetDays >= 0 && offsetDays <= totalDays) {
+            indicatorGroup.appendChild(createSvgElement('line', {
+                x1: xPos, x2: xPos, y1: 0, y2: drawHeight,
+                stroke: 'red', 'stroke-width': 2, 'stroke-dasharray': '5,3'
+            }));
+            
+            // Add label "Today"
+            const labelBg = createSvgElement('rect', {
+                x: xPos - 20, y: 5, width: 40, height: 16,
+                fill: 'white', rx: 3, ry: 3, stroke: 'red', 'stroke-width': 1
+            });
+            const text = createSvgElement('text', {
+                x: xPos, y: 17, fill: 'red', 'font-size': '10px', 'font-weight': 'bold', 'text-anchor': 'middle'
+            });
+            text.textContent = 'Today';
+            indicatorGroup.appendChild(labelBg);
+            indicatorGroup.appendChild(text);
+        }
+        
+        svg.appendChild(indicatorGroup);
+    };
+
     const drawTimelineBars = (svg, schedule, ganttStartDate, totalDays, onUpdate, options = {}) => {
         const showConnections = options.showConnections !== false;
         const unifyBranches = options.unifyBranches === true;
@@ -435,7 +485,8 @@ window.UrbanAxisSchedule = (() => {
 
             const startOffsetDays = (taskStartDate - ganttStartDate) / (1000 * 60 * 60 * 24);
             const barX = Math.max(0, startOffsetDays * dayWidth);
-            const barWidth = Math.max(dayWidth, task.duration * dayWidth);
+            const taskDuration = parseFloat(task.duration) || 1;
+            const barWidth = Math.max(dayWidth, taskDuration * dayWidth);
             const barCenterY = y + (CONFIG.rowHeight / 2);
 
             taskCoords[task.id] = {
@@ -619,10 +670,13 @@ window.UrbanAxisSchedule = (() => {
             // Progress Bar
             let progress = 0;
             const taskEndDate = parseLocal(task.end);
+            const taskDuration = parseFloat(task.duration) || 1;
             if (today > taskEndDate) progress = 100;
             else if (today >= taskStartDate) {
                 const elapsed = (today - taskStartDate) / (1000 * 60 * 60 * 24) + 1;
-                progress = Math.min(100, (elapsed / task.duration) * 100);
+                const elapsedSafe = isNaN(elapsed) ? 0 : elapsed;
+                progress = Math.min(100, (elapsedSafe / taskDuration) * 100);
+                if (isNaN(progress)) progress = 0;
             }
 
             const progressBar = createSvgElement('rect', {
@@ -852,6 +906,9 @@ window.UrbanAxisSchedule = (() => {
     };
 
     // --- MAIN RENDER ---
+    let currentGanttStartDate = null;
+    let currentChartWidth = null;
+
     const render = (scheduleData, onUpdate, containerId = 'villa-schedule-preview1', options = {}) => {
         // Apply zoom override if provided
         if (options.zoom && CONFIG.zoomLevels[options.zoom]) {
@@ -1187,7 +1244,7 @@ ${pagesHtml}
         ganttBody.style.position = 'relative';
         bodyScroller.appendChild(ganttBody);
 
-        const validTasks = scheduleData.filter(t => !isNaN(parseLocal(t.start).getTime()));
+        const validTasks = scheduleData.filter(t => !isNaN(parseLocal(t.start).getTime()) && !isNaN(parseLocal(t.end).getTime()));
         if (validTasks.length === 0) {
             ganttBody.innerHTML = '<div style="padding:20px;">No valid schedule data</div>';
             return;
@@ -1219,6 +1276,10 @@ ${pagesHtml}
         const chartWidth = Math.ceil(totalDays * dayWidth);
         const bodyHeight = validTasks.length * CONFIG.rowHeight;
 
+        // Store for updateSimulationDate use
+        currentGanttStartDate = ganttStartDate;
+        currentChartWidth = chartWidth;
+
         // Draw Header labels SVG
         const headerSvg = createSvgElement('svg', { width: chartWidth, height: CONFIG.headerHeight, style: 'display:block;' });
         drawHeader(headerSvg, ganttStartDate, totalDays);
@@ -1228,9 +1289,10 @@ ${pagesHtml}
         const svgHeight = Math.max(bodyHeight, 1500);
         const bodySvg = createSvgElement('svg', { width: chartWidth, height: svgHeight, style: `display:block; position:absolute; left:${taskListWidth}px; top:0; z-index:1;` });
         
-        // DRAW LAYERS IN ORDER: Backgrounds -> Grid -> Bars
+        // DRAW LAYERS IN ORDER: Backgrounds -> Grid -> Indicators -> Bars
         drawRowBackgrounds(bodySvg, validTasks.length, chartWidth, svgHeight);
         drawGrid(bodySvg, ganttStartDate, totalDays, bodyHeight, options);
+        drawIndicators(bodySvg, ganttStartDate, totalDays, svgHeight, options);
         drawTimelineBars(bodySvg, validTasks, ganttStartDate, totalDays, onUpdate, options);
         ganttBody.appendChild(bodySvg);
 
@@ -1360,5 +1422,60 @@ ${pagesHtml}
         });
     };
 
-    return { render, calculateDynamicSchedule, parseLocal, formatDateLocal, printProfessional };
+    // --- Dynamic Simulation Indicator Overlay ---
+    const updateSimulationDate = (dateStr, containerId = 'villa-schedule-preview1') => {
+        const rootContainer = document.getElementById(containerId);
+        if (!rootContainer) return;
+        const bodyScroller = rootContainer.querySelector('.gantt-body-scroller');
+        if (!bodyScroller) return;
+        const ganttBody = bodyScroller.querySelector('.gantt-body');
+        if (!ganttBody || !currentGanttStartDate) return;
+
+        let simLine = ganttBody.querySelector('.gantt-simulation-line');
+        if (!simLine) {
+            simLine = document.createElement('div');
+            simLine.className = 'gantt-simulation-line';
+            simLine.style.position = 'absolute';
+            simLine.style.top = '0';
+            simLine.style.bottom = '0';
+            simLine.style.width = '2px';
+            simLine.style.backgroundColor = 'blue';
+            simLine.style.zIndex = '50';
+            simLine.style.pointerEvents = 'none';
+
+            // Add label Box
+            const labelBg = document.createElement('div');
+            labelBg.style.position = 'absolute';
+            labelBg.style.top = '25px';
+            labelBg.style.left = '-25px';
+            labelBg.style.width = '60px';
+            labelBg.style.textAlign = 'center';
+            labelBg.style.backgroundColor = 'white';
+            labelBg.style.border = '1px solid blue';
+            labelBg.style.borderRadius = '3px';
+            labelBg.style.color = 'blue';
+            labelBg.style.fontSize = '10px';
+            labelBg.style.fontWeight = 'bold';
+            labelBg.textContent = 'Sim Date';
+            simLine.appendChild(labelBg);
+
+            ganttBody.appendChild(simLine);
+        }
+
+        const simCurrentDate = new Date(dateStr);
+        simCurrentDate.setHours(0, 0, 0, 0);
+        const dayWidth = CONFIG.zoomLevels[CONFIG.currentZoom].dayWidth;
+        const offsetDays = (simCurrentDate.getTime() - currentGanttStartDate.getTime()) / (1000 * 60 * 60 * 24);
+
+        if (offsetDays >= 0 && (offsetDays * dayWidth) <= currentChartWidth) {
+            simLine.style.display = 'block';
+            const taskListWidth = document.querySelector('.gantt-task-list')?.offsetWidth || 280;
+            // The SVG starts after taskListWidth. The simulation line should be offset relative to ganttBody
+            simLine.style.left = `${taskListWidth + (offsetDays * dayWidth)}px`;
+        } else {
+            simLine.style.display = 'none';
+        }
+    };
+
+    return { render, calculateDynamicSchedule, parseLocal, formatDateLocal, printProfessional, updateSimulationDate };
 })();

@@ -1,18 +1,24 @@
 export const InventoryModule = {
     init: (domElements, context) => {
-        domElements.newBtn.addEventListener('click', () => InventoryModule.showModal(null, domElements, context));
-        domElements.container.addEventListener('click', (e) => {
-            if (e.target.closest('.edit-inventory-btn')) {
-                const id = e.target.closest('.edit-inventory-btn').dataset.id;
-                InventoryModule.showModal(id, domElements, context);
-            } else if (e.target.closest('.archive-inventory-btn')) {
-                const id = e.target.closest('.archive-inventory-btn').dataset.id;
-                InventoryModule.handleArchive(id, context);
-            }
-        });
+        if (domElements.newBtn) {
+            domElements.newBtn.addEventListener('click', () => InventoryModule.showModal(null, domElements, context));
+        }
+        if (domElements.container) {
+            domElements.container.addEventListener('click', (e) => {
+                if (e.target.closest('.edit-inventory-btn')) {
+                    const id = e.target.closest('.edit-inventory-btn').dataset.id;
+                    InventoryModule.showModal(id, domElements, context);
+                } else if (e.target.closest('.archive-inventory-btn')) {
+                    const id = e.target.closest('.archive-inventory-btn').dataset.id;
+                    InventoryModule.handleArchive(id, context);
+                }
+            });
+        }
 
-        domElements.modalElements.saveBtn.addEventListener('click', () => InventoryModule.handleSave(domElements.modalElements, context));
-        domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        if (domElements.modalElements) {
+            if (domElements.modalElements.saveBtn) domElements.modalElements.saveBtn.addEventListener('click', () => InventoryModule.handleSave(domElements.modalElements, context));
+            if (domElements.modalElements.closeBtn) domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+        }
     },
 
     render: async (jobNo, container) => {

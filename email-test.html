@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Axis Email System - Test & Configuration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 0.95em;
+        }
+        
+        .status-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        
+        .status-banner.active {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .status-banner.inactive {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+            font-size: 0.95em;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 0.95em;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+        
+        .button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .button.secondary {
+            background: #6c757d;
+        }
+        
+        .button.secondary:hover {
+            background: #5a6268;
+        }
+        
+        .button.danger {
+            background: #dc3545;
+        }
+        
+        .button.danger:hover {
+            background: #c82333;
+        }
+        
+        .status-message {
+            padding: 12px 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            display: none;
+        }
+        
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+            display: block;
+        }
+        
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+            display: block;
+        }
+        
+        .status-message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+            display: block;
+        }
+        
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+            display: block;
+        }
+        
+        .progress-report {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .progress-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .progress-row:last-child {
+            border-bottom: none;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .divider {
+            height: 1px;
+            background: #ddd;
+            margin: 20px 0;
+        }
+        
+        .quick-setup-box {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+        
+        .quick-setup-box h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .help-text {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 20px;
+        }
+        
+        .tab-button {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-size: 0.95em;
+        }
+        
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-button:hover {
+            color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Urban Axis Email System</h1>
+            <p>Secure multi-device email platform for project teams</p>
+            <div class="status-banner inactive" id="backendStatus">
+                <span id="statusIcon">⏳</span>
+                <span id="statusText">Checking backend connection...</span>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <!-- SMTP Configuration -->
+            <div class="card">
+                <h2>⚙️ SMTP Configuration</h2>
+                
+                <div class="quick-setup-box">
+                    <h4>Quick Setup</h4>
+                    <div class="form-group">
+                        <label for="provider">Email Provider:</label>
+                        <select id="provider" onchange="setupProvider(this.value)">
+                            <option value="">-- Select Provider --</option>
+                            <option value="gmail">Gmail</option>
+                            <option value="outlook">Outlook/Office365</option>
+                            <option value="yahoo">Yahoo Mail</option>
+                            <option value="custom">Custom/Other</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="divider"></div>
+                
+                <div class="form-group">
+                    <label for="smtpServer">SMTP Server:</label>
+                    <input type="text" id="smtpServer" placeholder="e.g., smtp.gmail.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="smtpPort">SMTP Port:</label>
+                    <input type="number" id="smtpPort" placeholder="e.g., 587" value="587">
+                </div>
+                
+                <div class="form-group">
+                    <label for="smtpUser">Email Address:</label>
+                    <input type="email" id="smtpUser" placeholder="your-email@example.com">
+                    <div class="help-text">This is the "from" address for all emails</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="smtpPass">Password/App Password:</label>
+                    <input type="password" id="smtpPass" placeholder="Enter password">
+                    <div class="help-text">For Gmail, use a 16-character App Password instead</div>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="smtpSecure" checked>
+                    <label for="smtpSecure" style="margin: 0;">Use TLS/SSL Encryption</label>
+                </div>
+                
+                <button class="button" style="width: 100%; margin-top: 15px;" onclick="testSMTP()">
+                    🔗 Test Connection
+                </button>
+            </div>
+            
+            <!-- Send Email -->
+            <div class="card">
+                <h2>📤 Send Email</h2>
+                
+                <div class="tabs">
+                    <button class="tab-button active" onclick="switchTab('single')">Single Email</button>
+                    <button class="tab-button" onclick="switchTab('group')">Group Email</button>
+                </div>
+                
+                <!-- Single Email Tab -->
+                <div id="single" class="tab-content active">
+                    <div class="form-group">
+                        <label for="toEmail">Recipient Email:</label>
+                        <input type="email" id="toEmail" placeholder="recipient@example.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="subject">Subject:</label>
+                        <input type="text" id="subject" placeholder="Email subject">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="message">Message:</label>
+                        <textarea id="message" placeholder="Email message body..."></textarea>
+                    </div>
+                    
+                    <button class="button" style="width: 100%;" onclick="sendSingleEmail()">
+                        📧 Send Email
+                    </button>
+                </div>
+                
+                <!-- Group Email Tab -->
+                <div id="group" class="tab-content">
+                    <div class="form-group">
+                        <label for="groupEmails">Recipients (comma or newline separated):</label>
+                        <textarea id="groupEmails" placeholder="email1@example.com&#10;email2@example.com&#10;email3@example.com"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="groupSubject">Subject:</label>
+                        <input type="text" id="groupSubject" placeholder="Email subject">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="groupMessage">Message:</label>
+                        <textarea id="groupMessage" placeholder="Email message body..."></textarea>
+                    </div>
+                    
+                    <button class="button" style="width: 100%;" onclick="sendGroupEmail()">
+                        📨 Send to Group
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status Messages -->
+        <div id="statusContainer" class="card">
+            <div id="statusMsg" class="status-message"></div>
+            <div id="progressReport"></div>
+        </div>
+        
+        <!-- Information Card -->
+        <div class="card">
+            <h2>ℹ️ Information & Troubleshooting</h2>
+            
+            <h3 style="color: #333; margin-top: 15px; margin-bottom: 10px;">✅ Backend Status</h3>
+            <p id="backendInfo" style="color: #666; margin-bottom: 15px;">Checking...</p>
+            
+            <h3 style="color: #333; margin-top: 15px; margin-bottom: 10px;">🚀 Getting Started</h3>
+            <ol style="color: #666; margin-left: 20px; line-height: 1.8;">
+                <li>Make sure the Node.js backend is running on port 3000</li>
+                <li>Configure your SMTP settings above</li>
+                <li>Click "Test Connection" to verify</li>
+                <li>Send test emails to verify everything works</li>
+                <li>Use the group email feature for bulk sends</li>
+            </ol>
+            
+            <h3 style="color: #333; margin-top: 15px; margin-bottom: 10px;">📖 Common Issues</h3>
+            <ul style="color: #666; margin-left: 20px; line-height: 1.8;">
+                <li><strong>Backend not found:</strong> Run <code style="background: #f5f5f5; padding: 2px 5px; border-radius: 3px;">node email-server.js</code> in terminal</li>
+                <li><strong>SMTP authentication failed:</strong> Check email/password (Gmail needs App Password)</li>
+                <li><strong>CORS error:</strong> Make sure backend is on port 3000, not a static file server</li>
+                <li><strong>Email marked as spam:</strong> Check SPF/DKIM records for your domain</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        let config = {};
+        
+        // Load config from localStorage
+        function loadConfig() {
+            const saved = localStorage.getItem('smtpConfig');
+            if (saved) {
+                config = JSON.parse(saved);
+                document.getElementById('smtpServer').value = config.server || '';
+                document.getElementById('smtpPort').value = config.port || '587';
+                document.getElementById('smtpUser').value = config.user || '';
+                document.getElementById('smtpPass').value = config.pass || '';
+                document.getElementById('smtpSecure').checked = config.secure !== false;
+            }
+        }
+        
+        // Save config to localStorage
+        function saveConfig() {
+            config = {
+                server: document.getElementById('smtpServer').value,
+                port: document.getElementById('smtpPort').value,
+                user: document.getElementById('smtpUser').value,
+                pass: document.getElementById('smtpPass').value,
+                secure: document.getElementById('smtpSecure').checked
+            };
+            localStorage.setItem('smtpConfig', JSON.stringify(config));
+        }
+        
+        // Setup provider
+        function setupProvider(provider) {
+            if (provider === 'gmail') {
+                document.getElementById('smtpServer').value = 'smtp.gmail.com';
+                document.getElementById('smtpPort').value = '587';
+                document.getElementById('smtpSecure').checked = true;
+            } else if (provider === 'outlook') {
+                document.getElementById('smtpServer').value = 'smtp.office365.com';
+                document.getElementById('smtpPort').value = '587';
+                document.getElementById('smtpSecure').checked = true;
+            } else if (provider === 'yahoo') {
+                document.getElementById('smtpServer').value = 'smtp.mail.yahoo.com';
+                document.getElementById('smtpPort').value = '587';
+                document.getElementById('smtpSecure').checked = true;
+            }
+            saveConfig();
+        }
+        
+        // Check backend status
+        async function checkBackendStatus() {
+            try {
+                const response = await fetch('http://localhost:3000/api/health', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateBackendStatus(true, data);
+                    return true;
+                }
+            } catch (e) {
+                updateBackendStatus(false, null);
+                return false;
+            }
+        }
+        
+        function updateBackendStatus(isActive, data) {
+            const banner = document.getElementById('backendStatus');
+            const icon = document.getElementById('statusIcon');
+            const text = document.getElementById('statusText');
+            const info = document.getElementById('backendInfo');
+            
+            if (isActive) {
+                banner.className = 'status-banner active';
+                icon.textContent = '✅';
+                text.textContent = 'Backend Service: Connected (Port 3000)';
+                info.innerHTML = '✅ <strong>Backend is running</strong> - Ready to send emails<br>Server: ' + (data?.port || '3000');
+            } else {
+                banner.className = 'status-banner inactive';
+                icon.textContent = '❌';
+                text.textContent = 'Backend Service: Disconnected';
+                info.innerHTML = '❌ <strong>Backend is not running</strong><br>Start it with: <code style="background: #f5f5f5; padding: 2px 5px; border-radius: 3px;">node email-server.js</code>';
+            }
+        }
+        
+        // Test SMTP connection
+        async function testSMTP() {
+            saveConfig();
+            
+            if (!config.server || !config.user || !config.pass) {
+                showStatus('Please fill in all SMTP fields', 'error');
+                return;
+            }
+            
+            const isBackendRunning = await checkBackendStatus();
+            if (!isBackendRunning) {
+                showStatus('Backend service not running on port 3000', 'error');
+                return;
+            }
+            
+            showStatus('Testing SMTP connection...', 'info');
+            
+            try {
+                const formData = new FormData();
+                formData.append('smtpConfig', JSON.stringify(config));
+                
+                const response = await fetch('http://localhost:3000/api/validate-email', {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('✅ SMTP Connection Successful!', 'success');
+                } else {
+                    showStatus('❌ Connection failed: ' + data.message, 'error');
+                }
+            } catch (e) {
+                showStatus('Error: ' + e.message, 'error');
+            }
+        }
+        
+        // Send single email
+        async function sendSingleEmail() {
+            const to = document.getElementById('toEmail').value;
+            const subject = document.getElementById('subject').value;
+            const message = document.getElementById('message').value;
+            
+            if (!to || !subject || !message) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+            
+            saveConfig();
+            
+            const isBackendRunning = await checkBackendStatus();
+            if (!isBackendRunning) {
+                showStatus('Backend service not running on port 3000', 'error');
+                return;
+            }
+            
+            showStatus('Sending email...', 'info');
+            
+            try {
+                const formData = new FormData();
+                formData.append('to', to);
+                formData.append('subject', subject);
+                formData.append('message', message);
+                formData.append('smtpConfig', JSON.stringify(config));
+                
+                const response = await fetch('http://localhost:3000/api/send-email', {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('✅ Email sent successfully!', 'success');
+                    document.getElementById('toEmail').value = '';
+                    document.getElementById('subject').value = '';
+                    document.getElementById('message').value = '';
+                } else {
+                    showStatus('❌ Failed: ' + data.message, 'error');
+                }
+            } catch (e) {
+                showStatus('Error: ' + e.message, 'error');
+            }
+        }
+        
+        // Send group email
+        async function sendGroupEmail() {
+            const groupEmailsText = document.getElementById('groupEmails').value;
+            const subject = document.getElementById('groupSubject').value;
+            const message = document.getElementById('groupMessage').value;
+            
+            if (!groupEmailsText || !subject || !message) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+            
+            const emailList = groupEmailsText
+                .split(/[,\n]/)
+                .map(e => e.trim())
+                .filter(e => e && e.includes('@'));
+            
+            if (emailList.length === 0) {
+                showStatus('No valid email addresses found', 'error');
+                return;
+            }
+            
+            saveConfig();
+            
+            const isBackendRunning = await checkBackendStatus();
+            if (!isBackendRunning) {
+                showStatus('Backend service not running on port 3000', 'error');
+                return;
+            }
+            
+            showStatus(`Sending to ${emailList.length} recipients...`, 'info');
+            
+            try {
+                const formData = new FormData();
+                formData.append('recipients', JSON.stringify(emailList));
+                formData.append('subject', subject);
+                formData.append('message', message);
+                formData.append('smtpConfig', JSON.stringify(config));
+                
+                const response = await fetch('http://localhost:3000/api/send-batch', {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showBatchResults(data);
+                    document.getElementById('groupEmails').value = '';
+                    document.getElementById('groupSubject').value = '';
+                    document.getElementById('groupMessage').value = '';
+                } else {
+                    showStatus('❌ Failed: ' + data.message, 'error');
+                }
+            } catch (e) {
+                showStatus('Error: ' + e.message, 'error');
+            }
+        }
+        
+        // Show batch results
+        function showBatchResults(data) {
+            const report = data.results.map(r => `
+                <div class="progress-row">
+                    <span>${r.email}</span>
+                    <span class="badge ${r.status === 'sent' ? 'success' : 'error'}">${r.status.toUpperCase()}</span>
+                </div>
+            `).join('');
+            
+            const summary = `
+                <div class="progress-report">
+                    <h3 style="margin-bottom: 15px;">📊 Batch Send Report</h3>
+                    <div class="progress-row">
+                        <span><strong>Total:</strong></span>
+                        <span class="badge info">${data.summary.total}</span>
+                    </div>
+                    <div class="progress-row">
+                        <span><strong>Successful:</strong></span>
+                        <span class="badge success">${data.summary.successful}</span>
+                    </div>
+                    <div class="progress-row">
+                        <span><strong>Failed:</strong></span>
+                        <span class="badge error">${data.summary.failed}</span>
+                    </div>
+                    <h3 style="margin-top: 15px; margin-bottom: 10px;">Details:</h3>
+                    ${report}
+                </div>
+            `;
+            
+            document.getElementById('progressReport').innerHTML = summary;
+            showStatus(`✅ Batch complete: ${data.summary.successful}/${data.summary.total} sent`, 'success');
+        }
+        
+        // Show status message
+        function showStatus(msg, type) {
+            const elem = document.getElementById('statusMsg');
+            elem.textContent = msg;
+            elem.className = 'status-message ' + type;
+            setTimeout(() => {
+                elem.className = 'status-message';
+            }, 6000);
+        }
+        
+        // Switch tab
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Initialize
+        window.addEventListener('load', () => {
+            loadConfig();
+            checkBackendStatus();
+            setInterval(checkBackendStatus, 5000);
+        });
+    </script>
+</body>
+</html>

@@ -26,12 +26,11 @@ function objectToXml(obj) {
 
         // --- START OF NEW, MORE ROBUST FIX ---
         // 1. Sanitize the key to create a valid XML tag name.
-        //    Replace all invalid characters with an underscore. This is stricter and safer.
-        let tagName = key.replace(/[^a-zA-Z0-9_]/g, '_');
+        //    XML allows dots, hyphens, and underscores.
+        let tagName = key.replace(/[^a-zA-Z0-9._-]/g, '_');
         
-        // 2. XML tag names cannot start with a number or be just an underscore.
-        //    If the sanitized name is invalid, prepend a safe string.
-        if (!/^[a-zA-Z_]/.test(tagName) || tagName === '_') {
+        // 2. XML tag names cannot start with a number, a dot, or a hyphen.
+        if (!/^[a-zA-Z_]/.test(tagName)) {
             tagName = 'key_' + tagName;
         }
         // --- END OF NEW, MORE ROBUST FIX ---
@@ -62,12 +61,16 @@ function objectToXml(obj) {
 }
 
 /**
- * Saves an array of project objects to a complete XML string.
+ * Saves projects and system settings to a complete XML string.
  * @param {Array<object>} projects The array of project objects.
+ * @param {object} systemSettings Optional system-wide settings.
  * @returns {string} The complete XML document as a string.
  */
-function saveProjectsToXmlString(projects) {
+function saveProjectsToXmlString(projects, systemSettings = null) {
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<database>\n';
+    if (systemSettings) {
+        xml += `  <systemSettings>${objectToXml(systemSettings)}</systemSettings>\n`;
+    }
     projects.forEach(project => {
         xml += `  <project>${objectToXml(project)}</project>\n`;
     });
@@ -76,9 +79,9 @@ function saveProjectsToXmlString(projects) {
 }
 
 /**
- * Parses an XML string and converts it into an array of JavaScript objects.
+ * Parses an XML string and converts it into an object containing projects and settings.
  * @param {string} xmlString The XML string to parse.
- * @returns {Array<object>|null} An array of project objects, or null on error.
+ * @returns {object|null} { projects: [], systemSettings: {} } or null.
  */
 function loadProjectsFromXmlString(xmlString) {
     try {
@@ -88,28 +91,23 @@ function loadProjectsFromXmlString(xmlString) {
         const errorNode = xmlDoc.querySelector("parsererror");
         if (errorNode) {
             console.error("XML Parsing Error:", errorNode.textContent);
-            // alert("Failed to parse XML file. Please check the console for details. The file may be corrupted or in an old format.");
             return null;
         }
 
-        // List of keys that should always be treated as arrays, even if they only have one child in the XML.
+        // List of keys that should always be treated as arrays
         const arrayTags = [
             'invoices', 'items', 'feeMilestones', 'boq', 'mom', 'siteFiles', 
             'masterDocuments', 'paymentCertificates', 'scheduleTasks', 'vendors'
         ];
 
         const xmlNodeToJs = (node) => {
-            // Text node
             if (node.nodeType === 3) return node.nodeValue.trim();
-            // Not an element
             if (node.nodeType !== 1) return null;
 
-            // Element with only text content
             if (node.childNodes.length === 1 && node.childNodes[0].nodeType === 3) {
                 const textContent = node.textContent.trim();
                 if (textContent === 'true') return true;
                 if (textContent === 'false') return false;
-                // A safer check for numbers that avoids converting long IDs or version strings
                 if (!isNaN(Number(textContent)) && textContent !== '' && !/\s/.test(textContent) && textContent.length < 15) {
                     return Number(textContent);
                 }
@@ -119,27 +117,16 @@ function loadProjectsFromXmlString(xmlString) {
             let data = {};
             for (const child of node.childNodes) {
                 if (child.nodeType !== 1) continue;
-                
                 let nodeName = child.nodeName;
-                
-                // Reverse the sanitization for keys that were prepended
-                if (nodeName.startsWith('key_')) {
-                    nodeName = nodeName.substring(4);
-                }
-                
+                if (nodeName.startsWith('key_')) nodeName = nodeName.substring(4);
                 const childData = xmlNodeToJs(child);
-
                 if (data.hasOwnProperty(nodeName)) {
-                    if (!Array.isArray(data[nodeName])) {
-                        data[nodeName] = [data[nodeName]]; 
-                    }
+                    if (!Array.isArray(data[nodeName])) data[nodeName] = [data[nodeName]];
                     data[nodeName].push(childData);
                 } else {
                     data[nodeName] = childData;
                 }
             }
-
-            // This simplifies arrays like <invoices><item>...</item></invoices> into a simple 'invoices' array.
             for (const key in data) {
                  if (data[key] && typeof data[key] === 'object' && !Array.isArray(data[key]) && data[key].item && Object.keys(data[key]).length === 1) {
                     data[key] = Array.isArray(data[key].item) ? data[key].item : [data[key].item];
@@ -149,32 +136,41 @@ function loadProjectsFromXmlString(xmlString) {
         };
 
         const projects = [];
-        const rootElement = xmlDoc.documentElement.nodeName;
-        const itemTag = (rootElement === 'database' || rootElement === 'projects') ? 'project' : 'update';
+        const systemSettings = xmlNodeToJs(xmlDoc.getElementsByTagName('systemSettings')[0] || { nodeType: 0 }) || {};
 
+        const rootElementName = xmlDoc.documentElement.nodeName;
+
+        if (rootElementName === 'master_export') {
+            const parsedData = xmlNodeToJs(xmlDoc.documentElement);
+            // Ensure projects array exists for backward compatibility with import logic
+            if (parsedData.projects && !Array.isArray(parsedData.projects)) {
+                parsedData.projects = [parsedData.projects];
+            }
+            return parsedData;
+        }
+
+        const itemTag = (rootElementName === 'database' || rootElementName === 'projects') ? 'project' : 'update';
         const itemNodes = xmlDoc.getElementsByTagName(itemTag);
+
         for (const node of itemNodes) {
             let projectData = xmlNodeToJs(node);
-            
-            // Post-process to ensure specified fields are arrays for data consistency
             arrayTags.forEach(tag => {
                 if (projectData.hasOwnProperty(tag)) {
-                    // If it exists but isn't an array (because it had only one child), wrap it in an array
-                    if (projectData[tag] && !Array.isArray(projectData[tag])) {
-                        projectData[tag] = [projectData[tag]];
-                    }
+                    if (projectData[tag] && !Array.isArray(projectData[tag])) projectData[tag] = [projectData[tag]];
                 } else {
-                    // If the tag doesn't exist in the XML, create an empty array for consistency
                     projectData[tag] = [];
                 }
             });
-            
             projects.push(projectData);
         }
 
-        return projects;
+        return { projects, systemSettings };
     } catch(e) {
         console.error("Critical error in XML parser:", e);
         return null;
     }
 }
+
+window.saveProjectsToXmlString = saveProjectsToXmlString;
+window.loadProjectsFromXmlString = loadProjectsFromXmlString;
+window.objectToXml = objectToXml;

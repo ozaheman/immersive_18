@@ -1,0 +1,4 @@
+1067:     DOMElements.controlTabsContainer.addEventListener('click', handleTabClick);
+1470: async function handleTabClick(e) {
+1581: async function handleTabClickxxx(e) {
+1598:     // Schedule rendering is handled by lazy-loading in handleTabClick

@@ -1,6 +1,9 @@
+import { getProjectSchedule } from './schedule_module.js';
+import { LongLeadModule } from './long_lead_module.js';
+
 export const ReportingModule = {
     init: (context) => {
-       //alert(context);
+//alert(context);
         // The main event listener will be in site_index.js
         const reportModalCloseBtn = document.getElementById('report-modal-close-btn');
         
@@ -17,7 +20,7 @@ export const ReportingModule = {
     },
 
     showReportModal: (title, htmlContent) => {
-         //alert('ok1');
+//alert('ok1');
         const modal = document.getElementById('report-modal');
         const titleEl = document.getElementById('report-modal-title');
         const bodyEl = document.getElementById('report-modal-body');
@@ -91,7 +94,7 @@ const printBtn = document.getElementById('print-report-btn');
                     ${reportHtml}
                 </div>
             `;
-            alert('full report');
+//alert('full report');
             printBtn.style.display = 'block'; // Now show the print button
         });
     },
@@ -130,7 +133,7 @@ const printBtn = document.getElementById('print-report-btn');
                     </table>
                 </div>`;
         }
-alert(reportHtml);
+//alert(reportHtml);
         // Section 2: Summary
         if (options.summary) {
             const startDate = new Date(project.agreementDate || siteData.startDate || Date.now());
@@ -148,7 +151,7 @@ alert(reportHtml);
                 </div>
             </div>`;
         }
-        alert(reportHtml);
+//alert(reportHtml);
         // Section 3: Schedule
         if (options.schedule) {
             reportHtml += `<div style="margin-top: 20px;"><h2>Schedule Overview</h2>`;
@@ -167,7 +170,7 @@ alert(reportHtml);
             }
             reportHtml += `</div>`;
         }
-alert(reportHtml);
+//alert(reportHtml);
         // Section 4: Look Ahead
         if (options.lookAhead && siteData.mom && siteData.mom.length > 0) {
             const latestMom = siteData.mom.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
@@ -178,7 +181,7 @@ alert(reportHtml);
                 </div>`;
             }
         }
-        alert(reportHtml);
+//alert(reportHtml);
         // Section 5: Long Lead Items
         if (options.longLead) {
             const longLeadItems = LongLeadModule.getReportData(schedule, siteData.boq, siteData.longLeadLog);
@@ -190,16 +193,16 @@ alert(reportHtml);
             }
             reportHtml += `</div>`;
         }
-        alert(reportHtml);
+//alert(reportHtml);
         // Section 6 & 7: RFI & Materials Summary
         if (options.rfi) {
              reportHtml += `<div style="margin-top: 20px;">${ReportingModule.generateRfiReportHtml(siteData.rfiLog || [])}</div>`;
         }
-        alert(reportHtml);
+//alert(reportHtml);
         if (options.materials) {
              reportHtml += `<div style="margin-top: 20px;">${ReportingModule.generateMaterialsReportHtml(siteData.materialLog || [])}</div>`;
         }
-alert(reportHtml);
+//alert(reportHtml);
         // Section 8: Photos
         if (options.photos) {
             const sitePhotos = await window.DB.getFiles(jobNo, 'site', 'photo');
@@ -219,7 +222,7 @@ alert(reportHtml);
             }
             reportHtml += `</div>`;
         }
-alert(reportHtml);
+//alert(reportHtml);
         return reportHtml;
     },
     generateSimpleListReport: (title, items, headers, rowGenerator) => {
@@ -519,6 +522,8 @@ alert(reportHtml);
     generateCbsWbsReportHtml: (jobNo, project, boqItems, tasks, links, mappings, uniformatData) => {
         let rows = '';
         let linkedCount = 0;
+        let totalWorkDone = 0;
+        let totalBoqValue = 0;
 
         boqItems.forEach(item => {
             const uCode = mappings[item.id] || item.id.substring(0, 1);
@@ -528,26 +533,43 @@ alert(reportHtml);
             const isLinked = taskLinks.length > 0;
             if (isLinked) linkedCount++;
 
+            const itemValue = (item.qty || 0) * (item.rate || 0);
+            totalBoqValue += itemValue;
+
+            // Calculate progress based on linked tasks
+            let progress = 0;
+            if (isLinked) {
+                const totalProgress = taskLinks.reduce((sum, t) => sum + (t.progress || 0), 0);
+                progress = totalProgress / taskLinks.length;
+            }
+            const workDone = itemValue * (progress / 100);
+            totalWorkDone += workDone;
+
             rows += `
                 <tr>
                     <td><strong>${uCode}</strong></td>
                     <td>
                         <div style="font-weight:bold; color:${l1.color};">${item.description}</div>
-                        <div style="font-size:10px; color:#666;">Category: ${l1.title}</div>
+                        <div style="font-size:10px; color:#666;">Category: ${l1.title} | Value: ${itemValue.toLocaleString()} AED</div>
                     </td>
                     <td>
-                        ${isLinked ? taskLinks.map(t => `<div style="margin-bottom:4px; padding:2px 5px; background:#f0f7ff; border-radius:3px;">${t.name}</div>`).join('') : '<span style="color:#999;">No activities mapped</span>'}
+                        ${isLinked ? taskLinks.map(t => `
+                            <div style="margin-bottom:4px; padding:2px 5px; background:#f0f7ff; border-radius:3px; display:flex; justify-content:space-between;">
+                                <span>${t.name}</span>
+                                <span style="font-weight:bold; color:#4363d8;">${t.progress || 0}%</span>
+                            </div>
+                        `).join('') : '<span style="color:#999;">No activities mapped</span>'}
                     </td>
-                    <td>
-                        <span class="status-badge ${isLinked ? 'status-linked' : 'status-pending'}">
-                            ${isLinked ? 'LINKED' : 'PENDING'}
-                        </span>
+                    <td style="text-align:right;">
+                        <div style="font-weight:bold;">${workDone.toLocaleString(undefined, {minimumFractionDigits:2})}</div>
+                        <div style="font-size:9px; color:#666;">(${progress.toFixed(1)}% Comp.)</div>
                     </td>
                 </tr>
             `;
         });
 
         const coverage = boqItems.length > 0 ? Math.round((linkedCount / boqItems.length) * 100) : 0;
+        const financialProgress = totalBoqValue > 0 ? ((totalWorkDone / totalBoqValue) * 100).toFixed(1) : 0;
 
         return `
             <div class="document-header">
@@ -555,37 +577,37 @@ alert(reportHtml);
                     <img src="${window.LOGO_BASE64 || ''}" style="max-height: 50px; max-width: 180px;">
                 </div>
                 <div class="project-info">
-                    <strong>Project:</strong> ${project.description || project.name}<br>
+                    <strong>Project:</strong> ${project.projectDescription || project.name}<br>
                     <strong>Job Number:</strong> ${jobNo}<br>
                     <strong>Date:</strong> ${new Date().toLocaleDateString()}
                 </div>
             </div>
             <div class="document-title">CBS-WBS INTEGRATION LOG (UNIFORMAT)</div>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px;">
-                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 20px; font-weight: bold; color: #1e6f5c;">${boqItems.length}</div>
-                    <div style="font-size: 10px; color: #666; text-transform: uppercase;">BOQ Items (CBS)</div>
+                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 6px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: bold; color: #1e6f5c;">${coverage}%</div>
+                    <div style="font-size: 9px; color: #666; text-transform: uppercase;">Integration Coverage</div>
                 </div>
-                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 20px; font-weight: bold; color: #1e6f5c;">${tasks.length}</div>
-                    <div style="font-size: 10px; color: #666; text-transform: uppercase;">WBS Activities</div>
+                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 6px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: bold; color: #1e6f5c;">${financialProgress}%</div>
+                    <div style="font-size: 9px; color: #666; text-transform: uppercase;">Overall Progress</div>
                 </div>
-                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 20px; font-weight: bold; color: #1e6f5c;">${linkedCount}</div>
-                    <div style="font-size: 10px; color: #666; text-transform: uppercase;">Successful Links</div>
+                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 6px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: bold; color: #1e6f5c;">${totalWorkDone.toLocaleString(undefined, {maximumFractionDigits:0})}</div>
+                    <div style="font-size: 9px; color: #666; text-transform: uppercase;">Work Done (AED)</div>
                 </div>
-                <div style="border: 1px solid #ddd; padding: 15px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 20px; font-weight: bold; color: #1e6f5c;">${coverage}%</div>
-                    <div style="font-size: 10px; color: #666; text-transform: uppercase;">Integration Coverage</div>
+                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 6px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: bold; color: #1e6f5c;">${totalBoqValue.toLocaleString(undefined, {maximumFractionDigits:0})}</div>
+                    <div style="font-size: 9px; color: #666; text-transform: uppercase;">Total Budget (AED)</div>
                 </div>
             </div>
             <table class="output-table">
                 <thead>
                     <tr>
-                        <th style="width: 15%;">UniFormat</th>
-                        <th style="width: 35%;">Item Description</th>
-                        <th style="width: 40%;">Matched Activities</th>
-                        <th style="width: 10%;">Status</th>
+                        <th style="width: 12%;">UniFormat</th>
+                        <th style="width: 33%;">Item Description & Value</th>
+                        <th style="width: 40%;">Matched Activities & Progress</th>
+                        <th style="width: 15%; text-align:right;">Work Done</th>
                     </tr>
                 </thead>
                 <tbody>${rows}</tbody>

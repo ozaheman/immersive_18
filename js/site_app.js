@@ -29,6 +29,18 @@ window.DOMElements = {};
 console.log('DOMElements'); 
 console.log(DOMElements); 
 // New Globally Accessible Helper Function for Password Verification
+const projectDocCategories = [
+    { key: 'affection_plan', title: 'Affection Plan' }, { key: 'title_deed', title: 'Title Deed' },
+    { key: 'demarcation', title: 'Demarcation Certificate' }, { key: 'soil_investigation', title: 'Soil Investigation Report' },
+    { key: 'client_id', title: 'Client ID' }, { key: 'client_passport', title: 'Client Passport' },
+    { key: 'noc_copies', title: 'NOC Copies' }, { key: 'letters', title: 'Letters' },
+    { key: 'other_uploads', title: 'Other Project Documents' }
+];
+
+const tenderDocCategories = [
+    { key: 'tender_drawing', title: 'Tender Drawings' }, { key: 'tender_boq', title: 'Tender BOQ' },
+    { key: 'tender_specs', title: 'Tender Specifications' }, { key: 'tender_other', title: 'Other Tender Documents' }
+];
 window.verifyAccess = async (jobNo, role, password) => {
     try {
         const project = await window.DB.getProject(jobNo);
@@ -52,12 +64,14 @@ const AppContext = {
     onUpdate: (moduleName) => {
         const jobNo = AppState.currentJobNo;
         // Refresh specific module views
-        if (moduleName === 'rfi') RfiModule.render(jobNo, DOMElements.rfiTableBody, AppState.currentUserRole);
+        if (moduleName === 'rfi') RfiModule.render(jobNo);
+         // if (moduleName === 'materials') MaterialsModule.render(jobNo);
+        
         if (moduleName === 'mom') {
             MomModule.renderList(jobNo, DOMElements.momList);
             renderCalendar(); 
         }
-        if (moduleName === 'materials') MaterialsModule.render(jobNo, DOMElements.materialTableBody);
+        if (moduleName === 'materials') MaterialsModule.render(jobNo);
         if (moduleName === 'bulletin') BulletinModule.render(jobNo, DOMElements.bulletinFeed);
         if (moduleName === 'boq') BoqModule.render(jobNo, getBoqElements());
         if (moduleName === 'subcontractors') SubcontractorModule.render(jobNo, DOMElements.subcontractorList);
@@ -67,6 +81,44 @@ const AppContext = {
         return ScheduleModule.render(project.jobNo);
     }
 };
+async function updateTabBadges(jobNo) {
+    await BadgeManager.refreshBadges(jobNo);
+}
+// ADD THIS NEW FUNCTION
+function setupImageConverterTool() {
+    const imageInput = document.getElementById('tool-image-input');
+    if (!imageInput) return;
+
+    imageInput.addEventListener('change', function (event) {
+        const file = event.target.files[0];
+        const resultContainer = document.getElementById('tool-image-result-container');
+        const outputTextarea = document.getElementById('tool-base64-output');
+        const previewImage = document.getElementById('tool-base64-preview');
+
+        if (!file || !file.type.match('image.*')) {
+            alert('Please select a valid image file.');
+            resultContainer.style.display = 'none';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+            const base64String = e.target.result;
+            outputTextarea.value = base64String;
+            previewImage.src = base64String;
+            resultContainer.style.display = 'block';
+        };
+
+        reader.onerror = function (error) {
+            console.error('Error reading file for converter tool:', error);
+            alert('An error occurred while reading the image file.');
+            resultContainer.style.display = 'none';
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     cacheDomElements();
@@ -81,7 +133,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         initializeModules();
         setupCoreEventListeners();
-
+setupImageConverterTool(); // <-- ADDED THIS CALL
         // Initial View State
         if (DOMElements.loginModal) {
             DOMElements.loginModal.style.display = 'flex';
@@ -171,6 +223,24 @@ function getBoqElements() {
         certBtn: document.getElementById('generate-payment-cert-btn')
     };
 }
+///// edit this function///////
+function getMaterialModalElements() {
+    return {
+        modal: document.getElementById('rfi-modal'),
+        closeBtn: document.getElementById('rfi-modal-close-btn'),
+        title: document.getElementById('rfi-modal-title'),
+        editId: document.getElementById('rfi-edit-id'),
+        refNo: document.getElementById('mat-form-ref-no'),
+        subject: document.getElementById('rfi-subject'),
+        description: document.getElementById('rfi-description'),
+        fileAttach: document.getElementById('rfi-file-attach'),
+        newAttachmentsList: document.getElementById('rfi-new-attachments-list'),
+        docLinkSelect: document.getElementById('rfi-doc-link-select'),
+        approversGroup: document.getElementById('rfi-approvers-group'),
+        responseComments: document.getElementById('rfi-response-comments'),
+        saveBtn: document.getElementById('save-rfi-btn'),
+    }
+}
 function getRfiModalElements() {
     return {
         modal: document.getElementById('rfi-modal'),
@@ -234,8 +304,16 @@ function initializeModules() {
     const rfiModalElements = getRfiModalElements();
     rfiModalElements.newRfiBtn = document.getElementById('new-rfi-btn'); // Add the trigger button
     RfiModule.init(rfiModalElements, AppContext);
+ /* const MaterialModalElements = getMoterialModalElements();
+    MaterialModalElements.newMaterialBtn = document.getElementById('new-material-submittal-btn'); // Add the trigger button
+    MaterialModule.init(MaterialModalElements, AppContext);
 
-    MaterialsModule.init({ newBtn: document.getElementById('new-material-submittal-btn') }, AppContext);
+   // MaterialsModule.init({ newBtn: document.getElementById('new-material-submittal-btn') }, AppContext); */
+   // Pass material modal elements to the materials module
+    MaterialsModule.init({ 
+        newBtn: document.getElementById('new-material-submittal-btn'), 
+        modalElements: DOMElements.materialModalElements // Pass the new cached elements
+    }, AppContext);
     BulletinModule.init({ 
         postBtn: document.getElementById('post-bulletin-btn'), 
         subjectInput: document.getElementById('bulletin-subject'), 
@@ -503,10 +581,10 @@ async function handleProjectSelect(e) {
     DOMElements.siteStatusSelect.value = siteData.status || 'Pending Start';
 
     // --- RENDER MODULES ---
-    RfiModule.render(AppState.currentJobNo, DOMElements.rfiTableBody, AppState.currentUserRole);
+    RfiModule.render(AppState.currentJobNo);
     MomModule.renderList(AppState.currentJobNo, DOMElements.momList);
     await renderGanttChart();
-    MaterialsModule.render(AppState.currentJobNo, DOMElements.materialTableBody);
+    MaterialsModule.render(AppState.currentJobNo);
     BulletinModule.render(AppState.currentJobNo, DOMElements.bulletinFeed);
     BoqModule.render(AppState.currentJobNo, getBoqElements());
     SubcontractorModule.render(AppState.currentJobNo, DOMElements.subcontractorList);
@@ -549,10 +627,10 @@ async function autoLoadProject(jobNo) {
             DOMElements.backToGlobalBtn.style.display = 'block';
             
             // Render all modules manually since UI row click didn't happen
-            RfiModule.render(jobNo, DOMElements.rfiTableBody, AppState.currentUserRole);
+            RfiModule.render(jobNo);
             MomModule.renderList(jobNo, DOMElements.momList);
             BoqModule.render(jobNo, getBoqElements());
-            MaterialsModule.render(jobNo, DOMElements.materialTableBody);
+            MaterialsModule.render(jobNo);
             BulletinModule.render(jobNo, DOMElements.bulletinFeed);
             SubcontractorModule.render(jobNo, DOMElements.subcontractorList);
             

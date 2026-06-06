@@ -25,7 +25,8 @@ html {
     background-color: var(--bg-color);
     display: flex;
     height: 100vh;
-    overflow-x: hidden;
+    overflow-x:  auto;
+   
     /* Prevent horizontal scroll on body */
 }
 
@@ -311,6 +312,11 @@ html {
     height: auto;
 }
 
+.document-preview.full-width {
+    max-width: none;
+    width: 100%;
+}
+
 .document-preview.letter {
     max-width: 215.9mm;
 }
@@ -440,6 +446,61 @@ textarea {
     font-size: 14px;
 }
 
+.input-with-actions {
+    position: relative;
+}
+
+.input-with-actions input,
+.input-with-actions textarea {
+    padding-right: 85px !important;
+}
+
+.format-actions {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 3px;
+    z-index: 5;
+}
+
+/* Adjust for textarea where top alignment is better */
+.input-with-actions textarea + .format-actions {
+    top: 15px;
+    transform: none;
+}
+
+.format-btn {
+    background: #f0f0f0;
+    color: #555;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    line-height: 1;
+    transition: all 0.2s;
+}
+
+.format-btn:hover {
+    background: #e0e0e0;
+    border-color: #999;
+    color: #000;
+}
+
+.format-btn:active {
+    background: #d0d0d0;
+    transform: translateY(1px);
+}
+
 .checkbox-group label,
 .milestone-percent-group {
     display: flex;
@@ -510,12 +571,19 @@ button:hover {
     padding: 10px 15px;
     cursor: pointer;
     border: none;
-    background: #6c757d;
-    color: white;
+    background: #5a6268;
+    color: #ffffff;
     border-bottom: 3px solid transparent;
     font-size: 12px;
+    font-weight: 600;
     margin-right: 2px;
     border-radius: 4px 4px 0 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab-button:hover:not(.active) {
+    background: #3d4449;
+    color: #ffffff;
 }
 
 .tab-button.active {
@@ -524,6 +592,12 @@ button:hover {
     border: 1px solid var(--border-color);
     border-bottom: 3px solid var(--primary-color);
     font-weight: bold;
+}
+
+.tab-button.active:hover {
+    background: var(--page-bg);
+    color: var(--primary-color);
+    opacity: 1;
 }
 
 .tab-content,
@@ -658,10 +732,7 @@ button:hover {
 
     display: flex;
     flex-direction: column;
-    width: 70vw;
-
-
-
+    width: 100%;
 }
 
 #villa-schedule-preview2 {
@@ -974,7 +1045,7 @@ button:hover {
 // ===================================================================================*/
 .pdf-capture {
     /* width: removed to allow JS dynamic setting */
-    padding: 40px !important;
+    padding: 0px !important;
     background: white !important;
     box-shadow: none !important;
     border: none !important;

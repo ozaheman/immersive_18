@@ -282,10 +282,12 @@ export const RfiModule = {
         const subject = D.subject.value;
         if (!subject) return alert("Subject is required.");
 
-        const siteData = await window.DB.getSiteData(currentJobNo);
+        let siteData = await window.DB.getSiteData(currentJobNo);
+        if (!siteData) siteData = { jobNo: currentJobNo };
         if (!siteData.rfiLog) siteData.rfiLog = [];
 
         const attachments = [];
+        const emailAttachments = [];
         for (const file of RfiModule.tempFiles) {
             const dataUrl = await new Promise(resolve => {
                 const reader = new FileReader();
@@ -295,6 +297,7 @@ export const RfiModule = {
             const fileRecord = { jobNo: currentJobNo, source: 'site', type: 'rfi_attachment', name: file.name, fileType: file.type, dataUrl: dataUrl, timestamp: new Date().toISOString() };
             const newFileId = await window.DB.addFile(fileRecord);
             attachments.push({ id: newFileId, name: file.name });
+            emailAttachments.push({ name: file.name, type: file.type, dataUrl: dataUrl });
         }
         const selectedDocs = Array.from(D.docLinkSelect.selectedOptions);
         for (const opt of selectedDocs) {
@@ -326,6 +329,39 @@ export const RfiModule = {
         }
 
         alert(`RFI ${newRfi.refNo} raised. ${requiredApprovals.length} review task(s) created in the Design Center.`);
+        
+        const sendEmailChecked = document.getElementById('rfi-send-email')?.checked;
+        if (sendEmailChecked && window.emailClient) {
+            try {
+                const project = await window.DB.getProject(currentJobNo);
+                let emails = '';
+                
+                // Priority: Use "Project Updates" email group if available
+                const projectUpdatesGroup = (project.emailGroups || []).find(g => g.name === 'Project Updates');
+                if (projectUpdatesGroup && (projectUpdatesGroup.to || projectUpdatesGroup.cc || projectUpdatesGroup.bcc)) {
+                    emails = [projectUpdatesGroup.to, projectUpdatesGroup.cc, projectUpdatesGroup.bcc]
+                        .filter(e => e)
+                        .join(', ');
+                } else {
+                    // Fallback to project email fields
+                    emails = [project.pmEmail, project.clientEmail, project.strEngEmail, project.mepEngEmail, project.contractorEmail]
+                        .filter(e => e)
+                        .join(', ');
+                }
+
+                if (emails) {
+                    const emailBody = `A new RFI has been raised for Project: ${currentJobNo}\n\nRef: ${newRfi.refNo}\nSubject: ${subject}\n\nDescription:\n${D.description.value}\n\nPlease login to the ERP system to review and respond.`;
+                    await window.emailClient.sendDirect(emails, `NEW RFI: ${newRfi.refNo} - ${subject}`, emailBody, emailAttachments);
+                } else {
+                    console.warn("No recipients defined for RFI notification.");
+                }
+            } catch (err) {
+                console.error("Failed to send RFI notification email:", err);
+            }
+        }
+        
+        const emailCheckbox = document.getElementById('rfi-send-email');
+        if (emailCheckbox) emailCheckbox.checked = false;
         D.modal.style.display = 'none';
         context.onUpdate('rfi');
     }

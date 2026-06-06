@@ -1,5 +1,5 @@
 import { getProjectSchedule } from './schedule_module.js';
-import { uniformatData } from '../project_tabs/cbs_wbs_integration.js';
+import { uniformatData } from '../uniformat_database.js';
 export const BudgetModule = {
     init: (context) => {
         // Initialization logic if needed in the future
@@ -58,21 +58,24 @@ export const BudgetModule = {
         const mappings = siteData.boqUniformatMapping || {};
         
         const divAmounts = {};
+        const contractorAmounts = {}; // NEW
         const l1Categories = uniformatData.filter(u => u.level === 'L1');
         l1Categories.forEach(u => divAmounts[u.title] = 0);
         divAmounts['Unclassified / Other'] = 0;
 
         boqItems.forEach(item => {
             const amount = (item.qty || 0) * (item.rate || 0);
+            
+            // UniFormat Grouping
             const uCode = mappings[item.id];
             const l1Code = uCode ? uCode.substring(0, 1) : null;
             const l1 = uniformatData.find(u => u.code === l1Code);
-            
-            if (l1) {
-                divAmounts[l1.title] += amount;
-            } else {
-                divAmounts['Unclassified / Other'] += amount;
-            }
+            if (l1) divAmounts[l1.title] += amount;
+            else divAmounts['Unclassified / Other'] += amount;
+
+            // Contractor Grouping (NEW)
+            const cont = item.contractor || 'Other';
+            contractorAmounts[cont] = (contractorAmounts[cont] || 0) + amount;
         });
 
         // Add Approved Variations to their respective UniFormat categories if possible
@@ -92,11 +95,12 @@ export const BudgetModule = {
             else if (['Client', 'Others'].includes(v.category)) targetL1Code = 'Z'; // General
             
             const l1 = uniformatData.find(u => u.code === targetL1Code);
-            if (l1) {
-                divAmounts[l1.title] += netAmt;
-            } else {
-                divAmounts['Unclassified / Other'] += netAmt;
-            }
+            if (l1) divAmounts[l1.title] += netAmt;
+            else divAmounts['Unclassified / Other'] += netAmt;
+
+            // Update Contractor Amounts with Variations (NEW)
+            const cont = v.contractor || 'Other';
+            contractorAmounts[cont] = (contractorAmounts[cont] || 0) + netAmt;
         });
 
         // Upcoming Costs
@@ -179,6 +183,7 @@ export const BudgetModule = {
             burnoutPercentage,
             paymentsByCategory,
             divAmounts,
+            contractorAmounts,
             upcomingCosts,
             matStats,
             riskMilestones
@@ -225,7 +230,15 @@ export const BudgetModule = {
 
             <div class="input-group-grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
                 <div>
-                    <h4>Payments by Category</h4>
+                    <h4>Budget Allocation per Contractor/Supplier</h4>
+                    <table class="output-table">
+                        <thead><tr><th>Contractor/Supplier</th><th>Allocated Budget</th></tr></thead>
+                        <tbody>
+                            ${Object.entries(data.contractorAmounts).map(([cont, amt]) => `<tr><td>${cont}</td><td>${amt.toLocaleString('en-AE', { style: 'currency', currency: 'AED' })}</td></tr>`).join('')}
+                        </tbody>
+                    </table>
+                    
+                    <h4 style="margin-top: 30px;">Payments by Category</h4>
                     <table class="output-table">
                         <thead><tr><th>Category</th><th>Amount Paid / Certified</th></tr></thead>
                         <tbody>

@@ -1,3 +1,18 @@
+// --- GLOBAL STATE ---
+export const AppState = {
+    currentJobNo: null,
+    currentUserRole: null,
+    accessibleProjects: [],
+    currentProjectFilter: '',
+    calendarDate: new Date(),
+    simulationInterval: null,
+
+    currentFloorFilter: 'all',
+    simulationSpeed: 100, // ms per day
+    specificProjectAccess: null // New global to track if a specific project is locked
+};
+window.AppState = AppState;
+
 import { MosModule } from './site_modules/mos_module.js';
 
 // --- START OF NEW site_index.js ---
@@ -27,35 +42,29 @@ import { LetterManagementModule } from './site_modules/letter_management_module.
 import { ActiveJobsCalendarModule } from './site_modules/active_jobs_calendar.js';
 import { PhotosModule, DocumentsModule, UploadsModule, StatusModule, NocTrackerModule } from './site_modules/site_asset_modules.js';
 import { HandoverArchiveModule } from './site_modules/handover_module.js';
-import { CbsWbsModule } from './project_tabs/cbs_wbs_integration.js';
-import { VariationModule } from './project_tabs/variation_management.js';
-// --- GLOBAL STATE ---
-export const AppState = {
-    currentJobNo: null,
-    currentUserRole: null,
-    accessibleProjects: [],
-    currentProjectFilter: '',
-    calendarDate: new Date(),
-    simulationInterval: null,
-
-    currentFloorFilter: 'all',
-    simulationSpeed: 100, // ms per day
-    specificProjectAccess: null // New global to track if a specific project is locked
-};
-window.AppState = AppState; // <-- ADD THIS LINE
+import { CbsWbsModule } from './site_modules/cbs_wbs_integration.js';
+import { VariationModule } from './site_modules/variation_management.js';
+import { ProductivityModule } from './site_modules/productivity_module.js';
+import { SchFromBoq } from './site_modules/sch_from_boq.js';
+import { BoqAnalysisModule } from './site_modules/boq_analysis_module.js';
+import { BOQAutomatchLatent } from './boq_automatch_latent.js';
+import { FormsModule } from './site_modules/forms_module.js';
+import ModuleLoader from './site_modules/module_loader.js';
+window.AppState = AppState;
+// window.ScheduleModule and window.BoqModule moved to end of file to avoid initialization errors
 // --- NEW: ROLE-BASED TAB ACCESS ---
 let ROLE_TABS = {
-    'admin': ['global-overview', 'client-info', 'contractor-info', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'noc-tracker', 'subcontractors', 'vendor-management', 'long-lead-items', 'tools', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'variation', 'bim-designer', 'calendar'],
-    'pm': ['global-overview', 'client-info', 'contractor-info', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'noc-tracker', 'subcontractors', 'vendor-management', 'long-lead-items', 'tools', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'variation', 'bim-designer', 'calendar'],
-    'engineer': ['global-overview', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'noc-tracker', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'cbs-wbs', 'variation', 'calendar'],
-    'site': ['global-overview', 'client-info', 'contractor-info', 'status', 'project-docs', 'tender-docs', 'schedule', 'boq', 'calendar', 'rfi', 'materials', 'mom', 'mos', 'noc-tracker', 'subcontractors', 'vendor-management', 'vendor-lists', 'site-docs', 'long-lead-items', 'project-uploads', 'bulletins', 'forms', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'variation', 'bim-designer', 'letter-management'],
-    'arch': ['global-overview', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
-    'str': ['global-overview', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
-    'mep': ['global-overview', 'status', 'schedule', 'boq', 'rfi', 'materials', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
-    'contractor': ['global-overview', 'client-info', 'contractor-info', 'status', 'project-docs', 'tender-docs', 'schedule', 'boq', 'calendar', 'rfi', 'materials', 'mom', 'mos', 'noc-tracker', 'subcontractors', 'vendor-management', 'vendor-lists', 'site-docs', 'long-lead-items', 'project-uploads', 'bulletins', 'forms', 'snags', 'payments', 'inventory', 'budget', 'bim-designer', 'letter-management'],
-    'client': ['global-overview', 'client-info', 'status', 'schedule', 'photos', 'snags', 'budget', 'inventory', 'boq', 'project-uploads', 'vendor-lists', 'materials', 'site-docs', 'mom', 'mos', 'project-docs', 'tender-docs', 'long-lead-items', 'bulletins', 'payments', 'calendar', 'letter-management'],
-    'viewer': ['global-overview', 'contractor-info', 'status', 'schedule', 'photos', 'mos', 'project-docs', 'tender-docs', 'letter-management'],
-    'guest': ['global-overview', 'contractor-info', 'status', 'schedule', 'photos', 'mos', 'project-docs', 'tender-docs', 'letter-management']
+    'admin': ['global-overview', 'client-info', 'contractor-info', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'noc-tracker', 'subcontractors', 'vendor-management', 'long-lead-items', 'tools', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'boq-analysis', 'global-boq-analysis', 'variation', 'bim-designer', 'calendar'],
+    'pm': ['global-overview', 'client-info', 'contractor-info', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'noc-tracker', 'subcontractors', 'vendor-management', 'long-lead-items', 'tools', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'boq-analysis', 'global-boq-analysis', 'variation', 'bim-designer', 'calendar'],
+    'engineer': ['global-overview', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'noc-tracker', 'photos', 'documents', 'project-docs', 'tender-docs', 'project-uploads', 'forms', 'letter-management', 'cbs-wbs', 'boq-analysis', 'variation', 'calendar'],
+    'site': ['global-overview', 'client-info', 'contractor-info', 'status', 'project-docs', 'tender-docs', 'schedule', 'boq', 'productivity', 'boq-schedule', 'calendar', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'noc-tracker', 'subcontractors', 'vendor-management', 'vendor-lists', 'site-docs', 'long-lead-items', 'project-uploads', 'bulletins', 'forms', 'snags', 'payments', 'inventory', 'budget', 'cbs-wbs', 'boq-analysis', 'variation', 'bim-designer', 'letter-management'],
+    'arch': ['global-overview', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
+    'str': ['global-overview', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
+    'mep': ['global-overview', 'status', 'schedule', 'boq', 'productivity', 'boq-schedule', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'bulletins', 'project-docs', 'tender-docs', 'forms', 'letter-management', 'calendar'],
+    'contractor': ['global-overview', 'client-info', 'contractor-info', 'status', 'project-docs', 'tender-docs', 'schedule', 'boq', 'productivity', 'boq-schedule', 'calendar', 'rfi', 'materials', 'material-testing', 'mom', 'mos', 'noc-tracker', 'subcontractors', 'vendor-management', 'vendor-lists', 'site-docs', 'long-lead-items', 'project-uploads', 'bulletins', 'forms', 'snags', 'payments', 'inventory', 'budget', 'bim-designer', 'letter-management'],
+    'client': ['global-overview', 'client-info', 'status', 'schedule', 'boq', 'productivity', 'photos', 'snags', 'budget', 'inventory', 'project-uploads', 'vendor-lists', 'materials', 'material-testing', 'site-docs', 'mom', 'mos', 'project-docs', 'tender-docs', 'long-lead-items', 'bulletins', 'payments', 'calendar', 'letter-management'],
+    'viewer': ['global-overview', 'contractor-info', 'status', 'schedule', 'productivity', 'photos', 'mos', 'project-docs', 'tender-docs', 'letter-management'],
+    'guest': ['global-overview', 'contractor-info', 'status', 'schedule', 'productivity', 'photos', 'mos', 'project-docs', 'tender-docs', 'letter-management']
 };
 // Also define the default site role tabs here for the main app's tools tab to use as a fallback
 export const DEFAULT_SITE_ROLE_TABS = JSON.parse(JSON.stringify(ROLE_TABS));
@@ -99,6 +108,12 @@ window.handleMomTabUpload = handleMomTabUpload;
 window.handleFileDelete = handleFileDelete;
 window.handleFilePreviewClick = handleFilePreviewClick;
 
+window.formatDoc = (cmd, val = null) => {
+    document.execCommand(cmd, false, val);
+    const editor = document.getElementById('letter-body-editable');
+    if (editor) editor.focus();
+};
+
 // --- APP CONTEXT FOR MODULES ---
 const AppContext = {
     getState: () => AppState,
@@ -111,13 +126,42 @@ const AppContext = {
             await renderFunc(...args);
         };
         switch (moduleName) {
+            case 'material-testing':
+                try {
+                    const container = document.getElementById('material-testing-container');
+                    if (!container) break;
+                    container.innerHTML = `<div style="display:flex;justify-content:center;align-items:center;padding:60px;color:#64748b;">
+                        <div style="text-align:center;">
+                            <div style="font-size:2em;margin-bottom:12px;animation:spin 1s linear infinite;">⏳</div>
+                            <p>Loading Material Testing database…</p>
+                        </div></div>`;
+                    // Direct ES6 dynamic import — bypasses module_loader (which needs window globals)
+                    const { ConTestingUniFormatModule } = await import('./testing/con_testing_uniformat_module.js');
+                    // Expose to window for search/filter onclick handlers in the module
+                    window.ConTestingUniFormatModule = ConTestingUniFormatModule;
+                    ConTestingUniFormatModule.init('material-testing-container', { jobNo });
+                    // Wire Refresh button (idempotent — replaces previous listener each render)
+                    const refreshBtn = document.getElementById('ctu-refresh-btn');
+                    if (refreshBtn) {
+                        refreshBtn.onclick = () => {
+                            const c = document.getElementById('material-testing-container');
+                            if (c) c.innerHTML = '';
+                            ConTestingUniFormatModule.init('material-testing-container', { jobNo });
+                        };
+                    }
+                } catch (err) {
+                    console.error('Failed to load Material Testing Module', err);
+                    const c = document.getElementById('material-testing-container');
+                    if (c) c.innerHTML = `<p style="color:red;padding:20px;">❌ Failed to load Material Testing module: ${err.message}</p>`;
+                }
+                break;
             case 'rfi': await RfiModule.render(jobNo); break;
             case 'materials': await MaterialsModule.render(jobNo); break;
             case 'mom':
-                await MomModule.renderList(jobNo, DOMElements.momList);
-                await renderFileGallery(DOMElements.momAttachmentGallery, 'site', 'mom_attachment', true);
+                if (DOMElements.momList) await MomModule.renderList(jobNo, DOMElements.momList);
+                if (DOMElements.momAttachmentGallery) await renderFileGallery(DOMElements.momAttachmentGallery, 'site', 'mom_attachment', true);
                 break;
-            case 'bulletins': await BulletinModule.render(jobNo, DOMElements.bulletinFeed); break;
+            case 'bulletins': if (DOMElements.bulletinFeed) await BulletinModule.render(jobNo, DOMElements.bulletinFeed); break;
             case 'boq':
                 await BoqModule.render(jobNo, getBoqElements());
                 await renderProjectList();
@@ -125,7 +169,7 @@ const AppContext = {
             case 'letter-management':
                 await LetterManagementModule.render(jobNo);
                 break;
-            case 'subcontractors': await SubcontractorModule.render(jobNo, DOMElements.subcontractorList, AppContext); break;
+            case 'subcontractors': if (DOMElements.subcontractorList) await SubcontractorModule.render(jobNo, DOMElements.subcontractorList, AppContext); break;
             case 'long-lead-items':
                 const project = await window.DB.getProject(jobNo);
                 const siteData = await window.DB.getSiteData(jobNo);
@@ -134,8 +178,9 @@ const AppContext = {
                 break;
             case 'vendor-management':
                 await VendorManagementModule.render(jobNo); break;
-            case 'snags': await SnagListModule.render(jobNo, DOMElements.snagListContainer); break;
-            case 'payments': await PaymentListModule.render(jobNo, DOMElements.paymentListContainer); break;
+            case 'snags': if (DOMElements.snagListContainer) await SnagListModule.render(jobNo, DOMElements.snagListContainer); break;
+            case 'payments': PaymentListModule.render(jobNo, DOMElements.paymentListContainer); break;
+            case 'forms': FormsModule.render(jobNo); break;
             case 'inventory':
                 await InventoryModule.render(jobNo, DOMElements.inventoryListContainer);
                 await updateDashboardStats(jobNo);
@@ -143,35 +188,72 @@ const AppContext = {
             case 'client-info': await ClientInfoModule.render(jobNo, document.getElementById('client-info-container')); break;
             case 'contractor-info': await ContractorInfoModule.render(jobNo, document.getElementById('contractor-info-container')); break;
             case 'project-uploads':
-                await renderFileGallery(DOMElements.projectUploadsGallery, 'site', 'cumulative', true);
+                if (DOMElements.projectUploadsGallery) await renderFileGallery(DOMElements.projectUploadsGallery, 'site', 'cumulative', true);
                 break;
             case 'status':
                 await StatusModule.render(jobNo, document.getElementById('status-tab'));
-                await renderFileGallery(DOMElements.statusPhotoGallery, 'site', 'photo', true);
+                if (DOMElements.statusPhotoGallery) await renderFileGallery(DOMElements.statusPhotoGallery, 'site', 'photo', true);
                 break;
             case 'noc-tracker':
                 await NocTrackerModule.render(jobNo, document.getElementById('noc-tracker-tab'));
                 break;
             case 'budget':
-                await BudgetModule.render(jobNo, DOMElements.budgetSummaryContainer);
+                if (DOMElements.budgetSummaryContainer) await BudgetModule.render(jobNo, DOMElements.budgetSummaryContainer);
                 break;
             case 'bim-designer':
-                await BimDesignerModule.render(jobNo, DOMElements.bimCodeArea, AppContext);
+                if (DOMElements.bimCodeArea) await BimDesignerModule.render(jobNo, DOMElements.bimCodeArea, AppContext);
                 break;
             case 'forms':
                 // Forms tab is mostly static, but let's re-trigger visibility if needed
                 break;
             case 'cbs-wbs':
-                await CbsWbsModule.render(jobNo, DOMElements.cbsWbsGridContainer);
+                if (DOMElements.cbsWbsGridContainer) await CbsWbsModule.render(jobNo, DOMElements.cbsWbsGridContainer);
                 break;
             case 'variation':
-                await VariationModule.render(jobNo, DOMElements.variationListContainer);
+                if (DOMElements.variationListContainer) await VariationModule.render(jobNo, DOMElements.variationListContainer);
+                break;
+            case 'productivity':
+                let modal = document.getElementById('productivity-mapping-modal');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'productivity-mapping-modal';
+                    modal.className = 'modal-overlay';
+                    modal.style.zIndex = '10001';
+                    modal.innerHTML = `
+                        <div class="modal-content" style="width: 95%; max-width: 1400px; height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+                            <div class="modal-header" style="padding: 15px 25px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                                <h2 style="margin: 0; font-size: 1.25rem; color: #1e293b; font-weight: 700;"><i class="fas fa-link" style="margin-right: 10px; color: #3b82f6;"></i>Productivity Mapping Panel</h2>
+                                <span class="modal-close-btn" onclick="document.getElementById('productivity-mapping-modal').style.display='none'" style="cursor: pointer; font-size: 1.5rem; color: #94a3b8;">&times;</span>
+                            </div>
+                            <div id="productivity-modal-container" class="modal-body" style="flex: 1; overflow-y: auto; padding: 20px;">
+                                <!-- ProductivityModule will render here -->
+                            </div>
+                            <div class="modal-footer" style="padding: 15px 25px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; background: #f8fafc; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                                <button class="secondary-button" onclick="document.getElementById('productivity-mapping-modal').style.display='none'" style="padding: 8px 20px; font-weight: 600;">Close</button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                }
+                modal.style.display = 'flex';
+                await ProductivityModule.render(jobNo, 'productivity-modal-container');
+                break;
+            case 'boq-schedule':
+                renderBoqScheduleDocs();
+                break;
+            case 'boq-analysis':
+                await BoqAnalysisModule.render(jobNo, document.getElementById('boq-analysis-container'));
+                break;
+            case 'global-boq-analysis':
+                const { GlobalBoqAnalysisModule } = await import('./site_modules/global_boq_analysis.js');
+                await GlobalBoqAnalysisModule.render(document.getElementById('global-neural-space-viz'));
                 break;
         }
         await updateTabBadges(jobNo);
     },
     getSchedule: async (project, siteData) => ScheduleModule.render(project.jobNo),
 };
+window.AppContext = AppContext;
 
 
 const BadgeManager = {
@@ -339,6 +421,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         if (window.DB) {
             await window.DB.init();
+            const savedOD = localStorage.getItem('erp_onedrive_settings');
+if (savedOD) {
+    const cfg = JSON.parse(savedOD);
+    const idInp = document.getElementById('od-client-id');
+    const tenantInp = document.getElementById('od-tenant-id');
+    const rootInp = document.getElementById('od-root-folder-id');
+    if (idInp) idInp.value = cfg.msClientId || '';
+    if (tenantInp) tenantInp.value = cfg.msTenantId || '';
+    if (rootInp) rootInp.value = cfg.msRootId || '';
+}
             // MODIFICATION: Load tab visibility settings from DB
             const tabSettings = await window.DB.getSetting('site_tab_visibility');
             if (tabSettings && tabSettings.config) {
@@ -349,10 +441,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const customRoleTabs = tabSettings.config[role];
                     const defaultRoleTabs = ROLE_TABS[role];
                     if (customRoleTabs && defaultRoleTabs) {
-                        // If 'mos' is in default but missing from custom, add it
-                        if (defaultRoleTabs.includes('mos') && !customRoleTabs.includes('mos')) {
-                            customRoleTabs.push('mos');
-                        }
+                        // Migration for new default tabs: if they are in default but missing from custom, add them
+                        ['mos', 'productivity', 'boq-schedule', 'project-uploads', 'global-overview', 'project-docs', 'tender-docs', 'global-boq-analysis'].forEach(newTab => {
+                            if (defaultRoleTabs.includes(newTab) && !customRoleTabs.includes(newTab)) {
+                                customRoleTabs.push(newTab);
+                            }
+                        });
                     }
                 });
                 ROLE_TABS = tabSettings.config;
@@ -366,8 +460,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         initializeModules();
         setupCoreEventListeners();
         setupImageConverterTool(); // <-- ADDED THIS CALL
-        DOMElements.loginModal.style.display = 'flex';
-        DOMElements.mainSiteContainer.style.display = 'none';
+        if (DOMElements.loginModal) DOMElements.loginModal.style.display = 'flex';
+        if (DOMElements.mainSiteContainer) DOMElements.mainSiteContainer.style.display = 'none';
     } catch (error) {
         console.error("Initialization Error:", error);
     }
@@ -375,7 +469,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 export function cacheDomElements() {
     const ids = [
-        'main-site-container', 'login-modal', 'logout-btn', 'perform-login-btn', 'login-role', 'login-username', 'login-password', 'login-error', 'welcome-user-msg', 'project-list-body', 'details-project-name', 'details-project-info', 'back-to-global-btn', 'control-tabs-container', 'site-status-select', 'floor-selector-container', 'rfi-log-list', 'mom-list', 'material-approval-list', 'bulletin-feed', 'subcontractor-list', 'vendor-search-results', 'calendar-grid-body', 'month-year-display',
+        'main-site-container', 'site-project-list', 'login-modal', 'logout-btn', 'perform-login-btn', 'login-role', 'login-username', 'login-password', 'login-error', 'welcome-user-msg', 'project-list-body', 'details-project-name', 'details-project-info', 'back-to-global-btn', 'control-tabs-container', 'site-status-select', 'floor-selector-container', 'rfi-log-list', 'mom-list', 'material-approval-list', 'bulletin-feed', 'subcontractor-list', 'vendor-search-results', 'calendar-grid-body', 'month-year-display',
+        'open-task-editor-btn', 'floating-task-editor', 'close-task-editor-btn', 'floating-task-body', 'save-task-edits-btn', 'task-editor-status',
         'holiday-country-select', 'load-holidays-btn', 'resource-calculator-body', 'resource-day-rate',
         'photo-gallery',
         'site-doc-gallery', 'project-docs-gallery',
@@ -393,8 +488,9 @@ export function cacheDomElements() {
         'doc-name-input',
         'calendar-grid-body', 'month-year-display', 'holiday-country-select', 'load-holidays-btn',
         'mom-list',
+        'bulletin-doc-link-select', 'post-bulletin-btn', 'bulletin-subject', 'bulletin-details', 'bulletin-assigned-to',
         'bulletin-feed',
-        'post-bulletin-btn', 'bulletin-subject', 'bulletin-details', 'bulletin-assigned-to', 'bulletin-doc-link-select', 'subcontractor-list', 'add-subcontractor-btn', 'resource-day-rate', 'resource-calculator-body', 'vendor-search-input', 'vendor-search-results', 'generate-project-report-btn', 'file-preview-modal', 'file-preview-close-btn', 'file-preview-title', 'file-preview-image', 'file-preview-embed', 'file-preview-info', 'file-download-btn',
+        'subcontractor-list', 'add-subcontractor-btn', 'resource-day-rate', 'resource-calculator-body', 'vendor-search-input', 'vendor-search-results', 'generate-project-report-btn', 'file-preview-modal', 'file-preview-close-btn', 'file-preview-title', 'file-preview-image', 'file-preview-embed', 'file-preview-info', 'file-download-btn',
         // New Search Inputs
         'rfi-search-input', 'materials-search-input', 'boq-search-input', 'photo-search-input', 'subcontractor-search-input', 'noc-search-input', 'mom-search-input',
         // New Report Modal
@@ -432,10 +528,64 @@ export function cacheDomElements() {
     DOMElements.momModalElements = getMomModalElements();
     DOMElements.momPreviewElements = getMomPreviewElements();
     DOMElements.rfiModalElements = getRfiModalElements();
+
+    // Floating Task Editor Listeners
+    if (DOMElements.openTaskEditorBtn) {
+        DOMElements.openTaskEditorBtn.onclick = () => {
+             if (window.ScheduleModule && window.ScheduleModule.openTaskEditor) {
+                 window.ScheduleModule.openTaskEditor(AppState.currentJobNo);
+             }
+        };
+    }
+    if (DOMElements.closeTaskEditorBtn) {
+        DOMElements.closeTaskEditorBtn.onclick = () => {
+            if (DOMElements.floatingTaskEditor) DOMElements.floatingTaskEditor.style.display = 'none';
+        };
+    }
+    if (DOMElements.saveTaskEditsBtn) {
+        DOMElements.saveTaskEditsBtn.onclick = () => {
+            if (window.ScheduleModule && window.ScheduleModule.saveTaskEdits) {
+                window.ScheduleModule.saveTaskEdits(AppState.currentJobNo);
+            }
+        };
+    }
+
+    // Make floating panel draggable
+    setupFloatingPanelDraggable();
+
     DOMElements.subcontractorModalElements = getSubcontractorModalElements();
     DOMElements.snagModalElements = getSnagModalElements();
     DOMElements.paymentModalElements = getPaymentModalElements();
     DOMElements.inventoryModalElements = getInventoryModalElements();
+}
+
+function setupFloatingPanelDraggable() {
+    const header = document.getElementById('floating-panel-header');
+    const panel = document.getElementById('floating-task-editor');
+    if (!header || !panel) return;
+
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    header.onmousedown = (e) => {
+        e = e || window.event;
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = () => {
+            document.onmouseup = null;
+            document.onmousemove = null;
+        };
+        document.onmousemove = (e) => {
+            e = e || window.event;
+            e.preventDefault();
+            pos1 = pos3 - e.clientX;
+            pos2 = pos4 - e.clientY;
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            panel.style.top = (panel.offsetTop - pos2) + "px";
+            panel.style.left = (panel.offsetLeft - pos1) + "px";
+            panel.style.right = 'auto';
+        };
+    };
 }
 
 
@@ -450,7 +600,10 @@ function getBoqElements() {
         // FIX [6]: Add import button
         importBtn: document.getElementById('boq-import-btn'),
         importInput: document.getElementById('boq-import-input'),
-        exportBtn: document.getElementById('boq-export-btn')
+        exportBtn: document.getElementById('boq-export-btn'),
+        aiAutomatchBtn: document.getElementById('ai-automatch-btn'),
+        tokenizeUniFormatBtn: document.getElementById('tokenize-uniformat-btn'),
+        loadSampleBtn: document.getElementById('boq-load-sample-btn')
     };
 }
 function getRfiModalElements() {
@@ -529,6 +682,48 @@ function getInventoryModalElements() {
         modal: document.getElementById('inventory-modal'), title: document.getElementById('inventory-modal-title'), closeBtn: document.getElementById('inventory-modal-close-btn'), saveBtn: document.getElementById('save-inventory-btn'),
         editId: document.getElementById('inventory-edit-id'), item: document.getElementById('inventory-item'), type: document.getElementById('inventory-type'), photo: document.getElementById('inventory-photo'), description: document.getElementById('inventory-description'), supplier: document.getElementById('inventory-supplier'), contactPerson: document.getElementById('inventory-contact-person'), contactPhone: document.getElementById('inventory-contact-phone'), contactEmail: document.getElementById('inventory-contact-email'), dateStart: document.getElementById('inventory-date-start'), dateEnd: document.getElementById('inventory-date-end')
     };
+}function getMaterialModalElements() {
+    return {
+        modal: document.getElementById('material-modal'),
+        closeBtn: document.getElementById('mat-modal-close-btn'),
+        title: document.getElementById('mat-modal-title'),
+        banner: document.getElementById('mat-modal-banner'),
+        newBtn: document.getElementById('new-material-submittal-btn'),
+        saveBtn: document.getElementById('mat-modal-save-btn'),
+        clientName: document.getElementById('msf-client'),
+        projectName: document.getElementById('msf-project'),
+        refPlot: document.getElementById('mat-form-ref-plot'),
+        refNo: document.getElementById('mat-form-ref-no'),
+        refDate: document.getElementById('mat-form-ref-date'),
+        category: document.getElementById('mat-form-category'),
+        type: document.getElementById('mat-form-type'),
+        originator: document.getElementById('mat-form-originator'),
+        division: document.getElementById('mat-form-division'),
+        rfiRef: document.getElementById('mat-form-rfi'),
+        item: document.getElementById('mat-form-item'),
+        proposed: document.getElementById('mat-form-proposed'),
+        vendor: document.getElementById('mat-form-vendor'),
+        contact: document.getElementById('mat-form-contact'),
+        reason: document.getElementById('mat-form-reason'),
+        replacement: document.getElementById('mat-form-replacement'),
+        details: document.getElementById('mat-form-details'),
+        engineerComments: document.getElementById('mat-form-engineer-comments'),
+        reqLab: document.getElementById('mat-form-req-lab'),
+        reqTrade: document.getElementById('mat-form-req-trade'),
+        reqSiteRef: document.getElementById('mat-form-req-siteref'),
+        encVendorLit: document.getElementById('mat-form-enc-vendor-lit'),
+        encCompliance: document.getElementById('mat-form-enc-compliance'),
+        encTest: document.getElementById('mat-form-enc-test'),
+        encSpecs: document.getElementById('mat-form-enc-specs'),
+        encSamples: document.getElementById('mat-form-enc-samples'),
+        encPrevProjects: document.getElementById('mat-form-enc-prevprojects'),
+        encOthers: document.getElementById('mat-form-enc-others'),
+        encOthersText: document.getElementById('mat-form-enc-others-text'),
+        sendEmail: document.getElementById('mat-form-send-email'),
+        fileAttach: document.getElementById('mat-file-attach'),
+        fileList: document.getElementById('mat-file-list'),
+        approversGroup: document.getElementById('mat-form-approvers-group')
+    };
 }
 
 function initializeModules() {
@@ -536,20 +731,18 @@ function initializeModules() {
     rfiModalElements.newRfiBtn = document.getElementById('new-rfi-btn');
     RfiModule.init(rfiModalElements, AppContext);
     
-    // Pass form modal elements to the materials module
+    const matModalElements = getMaterialModalElements();
     MaterialsModule.init({ 
         newBtn: document.getElementById('new-material-submittal-btn'), 
-        formModal: DOMElements.formModal, 
-        formModalTitle: DOMElements.formModalTitle, 
-        formModalBody: DOMElements.formModalBody, 
-        formSaveBtn: DOMElements.saveFormBtn 
+        modalElements: matModalElements 
     }, AppContext);
     
     BulletinModule.init({ 
         postBtn: DOMElements.postBulletinBtn, 
         subjectInput: DOMElements.bulletinSubject, 
         detailsInput: DOMElements.bulletinDetails, 
-        assignedToInput: DOMElements.bulletinAssignedTo 
+        assignedToInput: DOMElements.bulletinAssignedTo,
+        docLinkSelect: DOMElements.bulletinDocLinkSelect
     }, AppContext);
     
     VendorModule.init({ 
@@ -607,6 +800,12 @@ function initializeModules() {
         sourceFilter: DOMElements.mosSourceFilter 
     }, AppContext);
     ActiveJobsCalendarModule.init(AppContext);
+    FormsModule.init({
+        saveBtn: DOMElements.saveFormBtn,
+        body: DOMElements.formModalBody,
+        title: DOMElements.formModalTitle,
+        modal: DOMElements.formModal
+    }, AppContext);
     
     // New Integration Modules
     CbsWbsModule.init({ 
@@ -781,22 +980,28 @@ function generateInvoicePreviewHtml(project, invoice) {
 }
 
 PaymentListModule.init = (domElements, context) => {
-    domElements.newBtn.addEventListener('click', () => PaymentListModule.showModal(null, domElements, context));
-    domElements.modalElements.saveBtn.addEventListener('click', () => PaymentListModule.handleSave(domElements.modalElements, context));
-    domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+    if (domElements.newBtn) {
+        domElements.newBtn.addEventListener('click', () => PaymentListModule.showModal(null, domElements, context));
+    }
+    if (domElements.modalElements) {
+        if (domElements.modalElements.saveBtn) domElements.modalElements.saveBtn.addEventListener('click', () => PaymentListModule.handleSave(domElements.modalElements, context));
+        if (domElements.modalElements.closeBtn) domElements.modalElements.closeBtn.addEventListener('click', () => domElements.modalElements.modal.style.display = 'none');
+    }
 
     // Add event listener for invoice previews
-    domElements.container.addEventListener('click', async (e) => {
-        if (e.target.matches('.view-invoice-btn')) {
-            const { jobNo, invNo } = e.target.dataset;
-            const project = await window.DB.getProject(jobNo);
-            const invoice = project?.invoices?.find(inv => inv.no === invNo);
-            if (project && invoice) {
-                const invoiceHtml = generateInvoicePreviewHtml(project, invoice);
-                ReportingModule.showReportModal(`Invoice Preview: ${invNo}`, invoiceHtml);
+    if (domElements.container) {
+        domElements.container.addEventListener('click', async (e) => {
+            if (e.target.matches('.view-invoice-btn')) {
+                const { jobNo, invNo } = e.target.dataset;
+                const project = await window.DB.getProject(jobNo);
+                const invoice = project?.invoices?.find(inv => inv.no === invNo);
+                if (project && invoice) {
+                    const invoiceHtml = generateInvoicePreviewHtml(project, invoice);
+                    ReportingModule.showReportModal(`Invoice Preview: ${invNo}`, invoiceHtml);
+                }
             }
-        }
-    });
+        });
+    }
 };
 
 PaymentListModule.render = async (jobNo, container) => {
@@ -804,6 +1009,11 @@ PaymentListModule.render = async (jobNo, container) => {
 
     const project = await window.DB.getProject(jobNo);
     const siteData = await window.DB.getSiteData(jobNo);
+
+    const searchInput = document.getElementById('payment-search-input');
+    const showArchivedBtn = document.getElementById('payment-show-archived');
+    const query = searchInput ? searchInput.value.toLowerCase() : '';
+    const showArchived = showArchivedBtn ? showArchivedBtn.checked : false;
 
     // Get master invoices (Consultant to Client)
     const consultantInvoices = (project.invoices || []).map(inv => ({
@@ -815,7 +1025,23 @@ PaymentListModule.render = async (jobNo, container) => {
     // Get payments logged on site (e.g., to suppliers, subcontractors)
     const manualPayments = (siteData && siteData.paymentLog) ? siteData.paymentLog : [];
 
-    const allPayments = [...consultantInvoices, ...manualPayments].sort((a, b) => new Date(b.date) - new Date(a.date));
+    let allPayments = [...consultantInvoices, ...manualPayments];
+
+    if (!showArchived) {
+        allPayments = allPayments.filter(p => !p.archived);
+    }
+
+    if (query) {
+        allPayments = allPayments.filter(p => 
+            (p.description || '').toLowerCase().includes(query) ||
+            (p.no || '').toLowerCase().includes(query) ||
+            (p.toWhom || '').toLowerCase().includes(query) ||
+            (p.status || '').toLowerCase().includes(query) ||
+            (p.refNo || '').toLowerCase().includes(query)
+        );
+    }
+
+    allPayments.sort((a, b) => new Date(b.date) - new Date(a.date));
 
     if (allPayments.length === 0) {
         container.innerHTML = '<p>No payments or invoices tracked for this project.</p>';
@@ -854,8 +1080,8 @@ PaymentListModule.render = async (jobNo, container) => {
 
         html += `
             <tr style="${payment.isMaster ? 'background-color: #e9ecef;' : ''}">
-                <td>${payment.date}</td>
-                <td>${payment.isMaster ? `<strong>${payment.no}</strong>` : payment.description}</td>
+                <td>${payment.date || 'N/A'}</td>
+                <td>${payment.isMaster ? `<strong>${payment.no}</strong>` : (payment.description || 'N/A')}</td>
                 <td>${payment.toWhom || 'N/A'}</td>
                 <td style="text-align:right;">${amount}</td>
                 <td>${statusHtml}</td>
@@ -917,6 +1143,19 @@ async function handleSaveAndShare() {
         const siteData = await window.DB.getSiteData(jobNo);
         const siteFiles = await window.DB.getFiles(jobNo, 'site');
 
+        // Dynamically calculate the overall progress before exporting
+        let totalContractValue = 0;
+        let totalWorkDoneToDate = 0;
+        if (siteData.boq && siteData.boq.length > 0) {
+            siteData.boq.forEach(item => {
+                const amount = (item.qty || 0) * (item.rate || 0);
+                const totalPerc = (item.prev_perc || 0) + (item.curr_perc || 0);
+                totalContractValue += amount;
+                totalWorkDoneToDate += (amount * (totalPerc / 100));
+            });
+            siteData.progress = totalContractValue > 0 ? ((totalWorkDoneToDate / totalContractValue) * 100).toFixed(2) : 0;
+        }
+
         const updatePackage = {
             ...siteData,
             siteFiles: siteFiles.map(f => ({ // Don't re-embed huge data URLs, just metadata
@@ -962,9 +1201,9 @@ async function handleSaveAndShare() {
 function setupCoreEventListeners() {
     DOMElements.performLoginBtn?.addEventListener('click', handleLogin);
     DOMElements.logoutBtn?.addEventListener('click', handleLogout);
-    DOMElements.projectListBody.addEventListener('click', handleProjectSelect);
-    DOMElements.backToGlobalBtn.addEventListener('click', showGlobalView);
-    DOMElements.controlTabsContainer.addEventListener('click', handleTabClick);
+    DOMElements.projectListBody?.addEventListener('click', handleProjectSelect);
+    DOMElements.backToGlobalBtn?.addEventListener('click', showGlobalView);
+    DOMElements.controlTabsContainer?.addEventListener('click', handleTabClick);
 
     // FIX 3: Event listener for share button
     document.getElementById('save-data-btn')?.addEventListener('click', handleSaveAndShare);
@@ -976,6 +1215,65 @@ function setupCoreEventListeners() {
     document.getElementById('prev-month-btn')?.addEventListener('click', () => changeMonth(-1));
     document.getElementById('next-month-btn')?.addEventListener('click', () => changeMonth(1));
     document.getElementById('load-holidays-btn')?.addEventListener('click', handleLoadHolidays);
+  
+
+    
+// OneDrive Sync Button
+document.getElementById('sync-onedrive-btn')?.addEventListener('click', handleOneDriveSyncAll);
+
+// Backup/Restore Buttons
+document.getElementById('cloud-backup-btn')?.addEventListener('click', handleCloudBackup);
+document.getElementById('cloud-restore-btn')?.addEventListener('click', handleCloudRestore);
+
+// Settings in Tools Tab
+document.getElementById('save-od-settings-btn')?.addEventListener('click', saveOneDriveSettings);
+document.getElementById('connect-onedrive-btn')?.addEventListener('click', async () => {
+    const dot = document.getElementById('status-dot-od');
+    if (window.DriveManager && typeof window.DriveManager.msSignIn === 'function') {
+        try {
+            if (dot) {
+                dot.style.backgroundColor = '#ffa500';
+                dot.title = 'Connecting...';
+            }
+            await window.DriveManager.msSignIn();
+            if (dot) {
+                dot.style.backgroundColor = '#4caf50';
+                dot.title = 'Connected to OneDrive';
+            }
+        } catch (e) {
+            console.error('OneDrive Sign-in failed', e);
+            if (dot) {
+                dot.style.backgroundColor = '#f44336';
+                dot.title = 'Failed to connect';
+            }
+        }
+    } else {
+        console.warn('DriveManager is not initialized.');
+        alert('OneDrive features are currently unavailable. Please check your connection or try again later.');
+    }
+});
+// Initial check for OneDrive connection state
+setTimeout(() => {
+    const dot = document.getElementById('status-dot-od');
+    if (dot && window.DriveManager) {
+        if (window.DriveManager.msAccessToken) {
+            dot.style.backgroundColor = '#4caf50';
+            dot.title = 'Connected to OneDrive';
+        } else {
+            dot.style.backgroundColor = '#f44336';
+            dot.title = 'Disconnected (Pending Login)';
+        }
+    }
+}, 2500);
+document.getElementById('init-od-structure-btn')?.addEventListener('click', handleCreateProjectHierarchy);
+    // FIX: Add listener for the Generate Project Status Report button in the Tools tab
+    DOMElements.generateProjectReportBtn?.addEventListener('click', () => {
+        if (AppState.currentJobNo) {
+            ReportingModule.showProjectStatusReportConfig(AppState.currentJobNo);
+        } else {
+            alert('Please select a project first.');
+        }
+    });
 
     // FIX [10]: Add listener for form modal close button
     if (DOMElements.formModalCloseBtn) DOMElements.formModalCloseBtn.addEventListener('click', () => {
@@ -1020,14 +1318,30 @@ function setupCoreEventListeners() {
     DOMElements.momSearchInput?.addEventListener('input', (e) => MomModule.renderList(AppState.currentJobNo, DOMElements.momList, e.target.value));
     DOMElements.momDocSearch?.addEventListener('input', (e) => renderFileGallery(DOMElements.momAttachmentGallery, 'site', 'mom_attachment', true, e.target.value));
 
-    document.getElementById('payment-search-input')?.addEventListener('input', () => PaymentListModule.render(AppState.currentJobNo, DOMElements.paymentContainer));
-    document.getElementById('payment-show-archived')?.addEventListener('change', () => PaymentListModule.render(AppState.currentJobNo, DOMElements.paymentContainer));
+    document.getElementById('payment-search-input')?.addEventListener('input', () => PaymentListModule.render(AppState.currentJobNo, DOMElements.paymentListContainer));
+    document.getElementById('payment-show-archived')?.addEventListener('change', () => PaymentListModule.render(AppState.currentJobNo, DOMElements.paymentListContainer));
 
     document.getElementById('inventory-search-input')?.addEventListener('input', () => InventoryModule.render(AppState.currentJobNo, DOMElements.inventoryContainer));
     document.getElementById('inventory-show-archived')?.addEventListener('change', () => InventoryModule.render(AppState.currentJobNo, DOMElements.inventoryContainer));
 
     document.getElementById('variation-search-input')?.addEventListener('input', (e) => VariationModule.render(AppState.currentJobNo, document.getElementById('variation-list-container'), e.target.value));
     document.getElementById('variation-show-archived')?.addEventListener('change', () => VariationModule.render(AppState.currentJobNo, document.getElementById('variation-list-container'), document.getElementById('variation-search-input')?.value || ''));
+
+    // Floating Task Editor listeners
+    document.getElementById('open-task-editor-btn')?.addEventListener('click', () => {
+        if (window.ScheduleModule && typeof window.ScheduleModule.openTaskEditor === 'function') {
+            window.ScheduleModule.openTaskEditor();
+        }
+    });
+    document.getElementById('close-task-editor-btn')?.addEventListener('click', () => {
+        const panel = document.getElementById('floating-task-editor');
+        if (panel) panel.style.display = 'none';
+    });
+    document.getElementById('save-task-edits-btn')?.addEventListener('click', () => {
+        if (window.ScheduleModule && typeof window.ScheduleModule.saveTaskEdits === 'function') {
+            window.ScheduleModule.saveTaskEdits();
+        }
+    });
 
     // Event delegation for all Report Buttons
     // MODIFICATION: Add listener for the new report button
@@ -1102,16 +1416,16 @@ async function handleLogin() {
     const authResult = await authenticateUser(role, inputUser, inputPass);
 
     if (authResult.success) {
-        DOMElements.loginModal.style.display = 'none';
-        DOMElements.mainSiteContainer.style.display = 'block';
+        if (DOMElements.loginModal) DOMElements.loginModal.style.display = 'none';
+        if (DOMElements.mainSiteContainer) DOMElements.mainSiteContainer.style.display = 'block';
 
         AppState.currentUserRole = role;
         AppState.accessibleProjects = authResult.accessibleProjects;
 
         const roleName = DOMElements.loginRole.options[DOMElements.loginRole.selectedIndex].text;
         DOMElements.welcomeUserMsg.textContent = `Welcome, ${roleName}`;
-        DOMElements.welcomeUserMsg.style.display = 'inline';
-        DOMElements.logoutBtn.style.display = 'inline-block';
+        if (DOMElements.welcomeUserMsg) DOMElements.welcomeUserMsg.style.display = 'inline';
+        if (DOMElements.logoutBtn) DOMElements.logoutBtn.style.display = 'inline-block';
         // --- NEW: Display Welcome Message Card ---
         displayWelcomeMessage(role);
 
@@ -1126,7 +1440,7 @@ async function handleLogin() {
             showGlobalView();
         }
     } else {
-        DOMElements.loginError.style.display = 'block';
+        if (DOMElements.loginError) DOMElements.loginError.style.display = 'block';
     }
 }
 function displayWelcomeMessage(role) {
@@ -1197,12 +1511,17 @@ function handleLogout() { window.location.reload(); }
 
 async function handleProjectSelect(e) {
     const row = e.target.closest('tr');
-    if (!row || !row.dataset.jobNo) return;
+    if (!row || !row.dataset.jobNo || row.dataset.jobNo === 'undefined' || row.dataset.jobNo === 'null') {
+        console.warn("handleProjectSelect: Invalid row or missing jobNo", row?.dataset?.jobNo);
+        return;
+    }
 
     AppState.currentJobNo = row.dataset.jobNo;
-    DOMElements.projectListBody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+    if (DOMElements.projectListBody) {
+        DOMElements.projectListBody.querySelectorAll('tr').forEach(r => r.classList.remove('selected'));
+    }
     row.classList.add('selected');
-    DOMElements.backToGlobalBtn.style.display = 'block';
+    if (DOMElements.backToGlobalBtn) DOMElements.backToGlobalBtn.style.display = 'block';
 
     const project = await window.DB.getProject(AppState.currentJobNo);
     if (!project) {
@@ -1226,24 +1545,25 @@ async function handleProjectSelect(e) {
     document.querySelectorAll('.tab-button').forEach(btn => btn.removeAttribute('data-rendered'));
 
     
-    DOMElements.detailsProjectName.textContent = projectData.projectDescription;
-    DOMElements.detailsProjectInfo.textContent = `Job: ${projectData.jobNo} | ${projectData.clientName}`;
-    DOMElements.siteStatusSelect.value = siteData.status || 'Pending Start';
+    if (DOMElements.detailsProjectName) DOMElements.detailsProjectName.textContent = projectData.projectDescription;
+    if (DOMElements.detailsProjectInfo) DOMElements.detailsProjectInfo.textContent = `Job: ${projectData.jobNo} | ${projectData.clientName}`;
+    if (DOMElements.siteStatusSelect) DOMElements.siteStatusSelect.value = siteData.status || 'Pending Start';
     // Render ONLY core project info and the currently active tab
     await ClientInfoModule.render(projectData);
     await ContractorInfoModule.render(projectData);
     
     // Clear all previously rendered markers so each tab refreshes for the NEW project
     document.querySelectorAll('.tab-button').forEach(btn => btn.removeAttribute('data-rendered'));
-    
-    // Trigger render for the currently active tab
-    const activeTab = document.querySelector('.tab-button.active')?.dataset.tab || 'status';
-    await AppContext.onUpdate(activeTab);
-    document.querySelector(`[data-tab="${activeTab}"]`)?.setAttribute('data-rendered', 'true');
 
     await updateTabBadges(AppState.currentJobNo);
     await updateDashboardStats(AppState.currentJobNo);
+    // toggleTabsForView clicks the status tab, which triggers lazy-load rendering
     toggleTabsForView(true);
+    
+    // Hide project list to maximize space
+    if (DOMElements.siteProjectList) {
+        DOMElements.siteProjectList.style.display = 'none';
+    }
 }
 async function autoLoadProjectxx(jobNo) {
     const rows = Array.from(DOMElements.projectListBody.querySelectorAll('tr'));
@@ -1262,14 +1582,14 @@ async function autoLoadProjectxx(jobNo) {
                 siteData = { jobNo: jobNo, status: 'Pending Start', boq: boqTemplate };
                 await window.DB.putSiteData(siteData);
             }
-            DOMElements.detailsProjectName.textContent = project.projectDescription;
-            DOMElements.backToGlobalBtn.style.display = 'block';
+            if (DOMElements.detailsProjectName) DOMElements.detailsProjectName.textContent = project.projectDescription;
+            if (DOMElements.backToGlobalBtn) DOMElements.backToGlobalBtn.style.display = 'block';
 
             // Render all modules manually since UI row click didn't happen
-            RfiModule.render(jobNo, DOMElements.rfiTableBody, AppState.currentUserRole);
+            RfiModule.render(jobNo);
             MomModule.renderList(jobNo, DOMElements.momList);
             BoqModule.render(jobNo, getBoqElements());
-            MaterialsModule.render(jobNo, DOMElements.materialTableBody);
+            MaterialsModule.render(jobNo);
             BulletinModule.render(jobNo, DOMElements.bulletinFeed);
             SubcontractorModule.render(jobNo, DOMElements.subcontractorList, AppContext);
 
@@ -1278,7 +1598,7 @@ async function autoLoadProjectxx(jobNo) {
             ToolsModule.renderResourceCalculator(jobNo, { tableBody: document.getElementById('resource-calculator-body') }, schedule);
             LongLeadModule.render(schedule, siteData.boq, AppContext);
 
-            toggleTabsForView(true);
+            await toggleTabsForView(true);
         }
     }
 }
@@ -1301,20 +1621,41 @@ async function renderProjectList() {
     }).join('') || '<tr><td colspan="4">No projects accessible.</td></tr>';
 }
 
-function showGlobalView() {
+async function showGlobalView() {
     AppState.currentJobNo = null;
-    DOMElements.detailsProjectName.textContent = "All Projects Overview";
-    DOMElements.detailsProjectInfo.textContent = "Select a project to see details.";
-    DOMElements.backToGlobalBtn.style.display = 'none';
-    DOMElements.projectListBody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
+    if (DOMElements.detailsProjectName) DOMElements.detailsProjectName.textContent = "All Projects Overview";
+    if (DOMElements.detailsProjectInfo) DOMElements.detailsProjectInfo.textContent = "Select a project to see details.";
+    if (DOMElements.backToGlobalBtn) DOMElements.backToGlobalBtn.style.display = 'none';
+    if (DOMElements.projectListBody) DOMElements.projectListBody.querySelectorAll('tr.selected').forEach(r => r.classList.remove('selected'));
 
-    toggleTabsForView(false);
+    await toggleTabsForView(false);
     updateDashboardStats(); // Update stats for global view
+
+    // Show project list
+    if (DOMElements.siteProjectList) {
+        DOMElements.siteProjectList.style.display = 'block';
+    }
 }
 // --- NEW: Role-Based Tab Visibility Function ---
-function applyRoleBasedTabVisibility() {
-    const allowedTabs = ROLE_TABS[AppState.currentUserRole] || [];
+async function applyRoleBasedTabVisibility() {
+    let allowedTabs = ROLE_TABS[AppState.currentUserRole] || [];
+    
+    // Override with project-specific tab configurations if available
+    if (AppState.currentJobNo) {
+        try {
+            const project = await window.DB.getProject(AppState.currentJobNo);
+            if (project && project.siteTabVisibility && project.siteTabVisibility[AppState.currentUserRole]) {
+                allowedTabs = project.siteTabVisibility[AppState.currentUserRole];
+            }
+        } catch (e) {
+            console.error("Failed to fetch project-specific tab visibility", e);
+        }
+    }
+
     document.querySelectorAll('.tab-button').forEach(btn => {
+        // Protect main dashboard project view tabs from being hidden by site_index
+        if (btn.closest('#project-view') || btn.closest('#dashboard-view')) return;
+
         const tabId = btn.dataset.tab;
         if (allowedTabs.includes(tabId)) {
             btn.style.display = 'inline-block';
@@ -1323,9 +1664,12 @@ function applyRoleBasedTabVisibility() {
         }
     });
 }
-function toggleTabsForView(isProjectView) {
-    applyRoleBasedTabVisibility(); // Apply role filters first
+async function toggleTabsForView(isProjectView) {
+    await applyRoleBasedTabVisibility(); // Apply role filters first
     document.querySelectorAll('.tab-button').forEach(btn => {
+        // Protect main dashboard project view tabs from being hidden by site_index
+        if (btn.closest('#project-view') || btn.closest('#dashboard-view')) return;
+        
         // Hide tabs that are project-specific when in global view, unless it's global-overview or calendar
         if (!isProjectView && btn.dataset.tab !== 'global-overview' && btn.dataset.tab !== 'calendar') {
             if (btn.style.display !== 'none') btn.style.display = 'none'; 
@@ -1378,8 +1722,9 @@ async function handleTabClick(e) {
                 case 'boq': await BoqModule.render(jobNo, getBoqElements()); break;
                 case 'rfi': await RfiModule.render(jobNo); break;
                 case 'materials': await MaterialsModule.render(jobNo); break;
+                case 'material-testing': await AppContext.onUpdate('material-testing'); break;
                 case 'mom': await MomModule.render(jobNo); break;
-                case 'bulletins': await BulletinModule.render(jobNo, DOMElements.bulletinFeed); break;
+                case 'bulletins': await BulletinModule.render(jobNo, DOMElements.bulletinFeed, AppContext); break;
                 case 'noc-tracker': await renderNocLog(jobNo); break;
                 case 'subcontractors': await SubcontractorModule.render(jobNo, DOMElements.subcontractorList, AppContext); break;
                 case 'vendor-management': await VendorManagementModule.render(jobNo); break;
@@ -1389,6 +1734,7 @@ async function handleTabClick(e) {
                     const siteData = await window.DB.getSiteData(jobNo);
                     const schedule = await getProjectSchedule(projectData, siteData);
                     ToolsModule.renderResourceCalculator(jobNo, { tableBody: document.getElementById('resource-calculator-body') }, schedule);
+                    await ToolsModule.renderHeaderConfig(jobNo);
                     break;
                 }
                 case 'photos':
@@ -1430,6 +1776,15 @@ async function handleTabClick(e) {
                 case 'cbs-wbs': 
                     await CbsWbsModule.render(jobNo, document.getElementById('cbs-wbs-grid-container')); 
                     break;
+                case 'productivity':
+                    await ProductivityModule.render(jobNo, 'productivity-container');
+                    break;
+                case 'boq-schedule':
+                    renderBoqScheduleDocs();
+                    break;
+                case 'boq-analysis':
+                    await BoqAnalysisModule.render(jobNo, document.getElementById('boq-analysis-container'));
+                    break;
             }
             e.target.setAttribute('data-rendered', 'true');
         }
@@ -1464,8 +1819,7 @@ async function handleGlobalClicks(e) {
     }
     const tabId = e.target.dataset.tab;
     if (tabId) BadgeManager.updateLastViewed(tabId, AppState.currentJobNo);
-
-    if (e.target.dataset.tab === 'schedule') ScheduleModule.render(AppState.currentJobNo);
+    // Schedule rendering is handled by lazy-loading in handleTabClick
     if (e.target.classList.contains('thumbnail-delete-btn')) {
         e.stopPropagation();
 
@@ -1698,6 +2052,32 @@ async function handleFormButtonClick(e) {
     const project = await window.DB.getProject(AppState.currentJobNo);
     const siteData = await window.DB.getSiteData(AppState.currentJobNo);
 
+    // --- FORM REDIRECT LOGIC ---
+    // Instead of using generic HTML forms, trigger the specialized modules for full functionality.
+    if (formType === 'material_submittal' || formType === 'rfi') {
+        const localContext = {
+            getState: () => window.AppState || AppState,
+            onUpdate: (moduleName) => {
+                if (moduleName === 'material' && typeof MaterialsModule !== 'undefined') {
+                    MaterialsModule.render(AppState.currentJobNo, '');
+                    updateDashboardStats(AppState.currentJobNo);
+                } else if (moduleName === 'rfi' && typeof RfiModule !== 'undefined') {
+                    RfiModule.render(AppState.currentJobNo, '');
+                    updateDashboardStats(AppState.currentJobNo);
+                }
+            }
+        };
+        
+        if (formType === 'material_submittal' && typeof MaterialsModule !== 'undefined') {
+            MaterialsModule.openModal(null, localContext, 'new');
+            return;
+        }
+        if (formType === 'rfi' && typeof RfiModule !== 'undefined') {
+            RfiModule.openModal(null, localContext, 'new');
+            return;
+        }
+    }
+
     DOMElements.formModalTitle.textContent = e.target.innerText;
 
     try {
@@ -1732,9 +2112,46 @@ async function handleFormButtonClick(e) {
             .replace(/\[Contractor Name\]/g, project.contractorInfo?.name || 'Main Contractor')
             .replace(/\[Consultant Name\]/g, 'IMMERSIVE ENGINEERING CONSULTANTS L.L.C');
 
+        // --- NEW: DYNAMIC LOG SHEET POPULATION ---
+        if (formType === 'rfi_log_sheet') {
+            const rfis = siteData.rfiLog || [];
+            const rfiRows = rfis.map(rfi => `
+                <tr>
+                    <td>${rfi.ref || 'N/A'}</td>
+                    <td>${rfi.date || 'N/A'}</td>
+                    <td>${rfi.subject || 'N/A'}</td>
+                    <td>${rfi.targetDate || 'N/A'}</td>
+                    <td>${rfi.status || 'N/A'}</td>
+                </tr>
+            `).join('');
+            htmlContent = htmlContent.replace('<span class="total-count-placeholder"></span>', rfis.length);
+            htmlContent = htmlContent.replace(/<tbody class="rfi-log-tbody">[\s\S]*?<\/tbody>/, `<tbody class="rfi-log-tbody">${rfiRows || '<tr><td colspan="5" style="text-align:center;">No RFIs logged</td></tr>'}</tbody>`);
+            DOMElements.saveFormBtn.style.display = 'none'; // No need to save a generic log
+        } else if (formType === 'material_submittal_log_sheet') {
+            const mats = siteData.materialLog || [];
+            const approvedCount = mats.filter(m => m.status && m.status.includes('Approved') && !m.status.includes('Not Approved')).length;
+            const rejectedCount = mats.filter(m => m.status && (m.status.includes('Rejected') || m.status.includes('Not Approved'))).length;
+            const matRows = mats.map(m => `
+                <tr>
+                    <td>${m.ref || 'N/A'}</td>
+                    <td>${m.date || 'N/A'}</td>
+                    <td><strong>Specified:</strong> ${m.item || 'N/A'}<br><strong>Proposed:</strong> ${m.proposed || 'N/A'}</td>
+                    <td>${m.supplier || 'N/A'}</td>
+                    <td>${m.type || 'N/A'}</td>
+                    <td>${m.status || 'N/A'}</td>
+                </tr>
+            `).join('');
+            htmlContent = htmlContent.replace('<span class="total-count-placeholder"></span>', mats.length);
+            htmlContent = htmlContent.replace('<span class="approved-count-placeholder"></span>', approvedCount);
+            htmlContent = htmlContent.replace('<span class="rejected-count-placeholder"></span>', rejectedCount);
+            htmlContent = htmlContent.replace(/<tbody class="material-log-tbody">[\s\S]*?<\/tbody>/, `<tbody class="material-log-tbody">${matRows || '<tr><td colspan="6" style="text-align:center;">No Materials logged</td></tr>'}</tbody>`);
+            DOMElements.saveFormBtn.style.display = 'none'; // No need to save a generic log
+        } else {
+            DOMElements.saveFormBtn.style.display = 'block'; // Show generic save button for regular forms
+        }
+
         DOMElements.formModalBody.innerHTML = htmlContent;
         DOMElements.formModal.style.display = 'flex';
-        DOMElements.saveFormBtn.style.display = 'none'; // Hide generic save button initially
 
     } catch (error) {
         console.error("Error loading form:", error);
@@ -1751,27 +2168,31 @@ async function updateDashboardStats(jobNo = null) {
     };
 
     let siteDatas = [];
-    if (jobNo) {
-        const siteData = await window.DB.getSiteData(jobNo);
-        if (siteData) siteDatas.push(siteData);
+    if (statElements.days) {
+        if (jobNo) {
+            const siteData = await window.DB.getSiteData(jobNo);
+            if (siteData) siteDatas.push(siteData);
 
-        const project = await window.DB.getProject(jobNo);
-        const startStr = project.agreementDate || siteData?.startDate || new Date().toISOString();
-        const diffDays = Math.ceil(Math.abs(new Date() - new Date(startStr)) / (1000 * 60 * 60 * 24));
-        statElements.days.textContent = `${diffDays} Days`;
-    } else {
+            const project = await window.DB.getProject(jobNo);
+            const startStr = project.agreementDate || siteData?.startDate || new Date().toISOString();
+            const diffDays = Math.ceil(Math.abs(new Date() - new Date(startStr)) / (1000 * 60 * 60 * 24));
+            statElements.days.textContent = `${diffDays} Days`;
+        } else {
+            siteDatas = await window.DB.getAllSiteData();
+            statElements.days.textContent = '-';
+        }
+    } else if (!jobNo) {
         siteDatas = await window.DB.getAllSiteData();
-        statElements.days.textContent = '-';
     }
 
-    statElements.rfi.textContent = siteDatas.reduce((sum, d) => sum + (d.rfiLog || []).filter(r => r.status !== 'Approved' && r.status !== 'Closed').length, 0);
-    statElements.mat.textContent = siteDatas.reduce((sum, d) => sum + (d.materialLog || []).filter(m => m.status === 'Submitted' || m.status === 'Revise & Resubmit').length, 0);
+    if (statElements.rfi) statElements.rfi.textContent = siteDatas.reduce((sum, d) => sum + (d.rfiLog || []).filter(r => r.status !== 'Approved' && r.status !== 'Closed').length, 0);
+    if (statElements.mat) statElements.mat.textContent = siteDatas.reduce((sum, d) => sum + (d.materialLog || []).filter(m => m.status === 'Submitted' || m.status === 'Revise & Resubmit').length, 0);
 
     const totalProgress = siteDatas.reduce((sum, d) => sum + (d.progress || 0), 0);
-    statElements.progress.textContent = (siteDatas.length > 0) ? `${Math.round(totalProgress / siteDatas.length)}%` : '0%';
+    if (statElements.progress) statElements.progress.textContent = (siteDatas.length > 0) ? `${Math.round(totalProgress / siteDatas.length)}%` : '0%';
 
-    statElements.tasks.textContent = '-'; // Needs async per-project calculation, simplified for now
-    statElements.bulletins.textContent = '-'; // Needs async calculation
+    if (statElements.tasks) statElements.tasks.textContent = '-'; 
+    if (statElements.bulletins) statElements.bulletins.textContent = '-'; 
 
     // Expiry count is always calculated, filtered by jobNo if provided
     let allFiles = await window.DB.getAllFiles();
@@ -1787,7 +2208,7 @@ async function updateDashboardStats(jobNo = null) {
         return expiryDate >= today && expiryDate <= thirtyDaysFromNow;
     }).length;
 
-    statElements.expiry.textContent = expiringCount;
+    if (statElements.expiry) statElements.expiry.textContent = expiringCount;
 }
 async function updateDashboardStatsxxx(jobNo = null) {
     const statElements = {
@@ -1961,6 +2382,29 @@ async function renderCalendar() {
     }
 }
 
+
+
+
+
+
+
+
+async function handleCreateProjectHierarchy() {
+    if (!window.DriveManager) {
+        console.warn('DriveManager is not initialized.');
+        return alert("OneDrive features are currently unavailable. Please check your connection or try again later.");
+    }
+    const jobNo = AppState.currentJobNo;
+    if (!jobNo) return alert("Select project");
+    const project = await window.DB.getProject(jobNo);
+    try {
+        await window.DriveManager.initializeProjectHierarchy(project); // Uses standard logic from erp_hierarchy.js
+        alert("OneDrive folders initialized.");
+    } catch (e) {
+        console.error("Initialization failed:", e);
+        alert("Failed to initialize folders: " + e.message);
+    }
+}
 async function renderCalendarxxx() {
     DOMElements.monthYearDisplay.textContent = AppState.calendarDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
@@ -2088,11 +2532,24 @@ let annotationState = {
 };
 
 async function handleFilePreviewClick(e) {
+    // Guard against being called with a non-event (e.g., raw file ID)
+    if (!e || !e.target) {
+        // If called with a raw file ID, delegate to the direct handler
+        if (typeof e === 'number' || typeof e === 'string') {
+            return openFilePreviewById(e);
+        }
+        return;
+    }
     const container = e.target.closest('.thumbnail-container');
     if (!container || !container.dataset.fileId) return;
 
     const fileId = parseInt(container.dataset.fileId);
-    const file = await window.DB.getFileById(fileId);
+    return openFilePreviewById(fileId);
+}
+
+async function openFilePreviewById(fileId) {
+    const id = typeof fileId === 'string' ? parseInt(fileId) : fileId;
+    const file = await window.DB.getFileById(id);
     if (!file) {
         alert("File data not found.");
         return;
@@ -2372,6 +2829,32 @@ async function handleAddNoc() {
     await renderNocLog(jobNo);
     await renderCalendar(); // Refresh calendar to show new NOC date
 
+    const sendEmailChecked = document.getElementById('noc-send-email')?.checked;
+    if (sendEmailChecked && window.emailClient) {
+        try {
+            const project = await window.DB.getProject(jobNo);
+            const emails = [project.pmEmail, project.clientEmail, project.strEngEmail, project.mepEngEmail, project.contractorEmail].filter(e => e).join(', ');
+            if (emails) {
+                const emailBody = `A new NOC/Permit has been generated or updated for Project: ${jobNo}\n\nNOC Name: ${name}\nAuthority: ${authority}\nStatus: Pending\nDate: ${new Date().toISOString().split('T')[0]}\n\nPlease login to the ERP system to review.`;
+                const emailAttachments = [];
+                if (fileInput.files[0]) {
+                    const file = fileInput.files[0];
+                    const dataUrl = await new Promise(resolve => {
+                        const reader = new FileReader();
+                        reader.onload = e => resolve(e.target.result);
+                        reader.readAsDataURL(file);
+                    });
+                    emailAttachments.push({ name: file.name, type: file.type, dataUrl: dataUrl });
+                }
+                await window.emailClient.sendDirect(emails, `NEW NOC/PERMIT: ${name} (${authority})`, emailBody, emailAttachments);
+            }
+        } catch (err) {
+            console.error("Failed to send NOC notification email:", err);
+        }
+    }
+    const emailCheckbox = document.getElementById('noc-send-email');
+    if (emailCheckbox) emailCheckbox.checked = false;
+
     // Clear inputs
     document.getElementById('noc-name').value = '';
     document.getElementById('noc-authority').value = '';
@@ -2607,7 +3090,60 @@ async function handleMomTabUpload() {
 
         alert("MoM document uploaded successfully.");
     };
-    reader.readAsDataURL(file);
+    reader.readAsText(file);
+}
+
+// --- BOQ SCHEDULE DOCS RENDERER ---
+async function renderBoqScheduleDocs() {
+    const container = document.getElementById('boq-schedule-docs-container');
+    if (!container) return;
+    
+    container.innerHTML = `
+        <div class="boq-schedule-docs">
+            <div class="doc-header">
+                <h3><i class="fas fa-file-invoice"></i> BOQ Automated Scheduling Center</h3>
+                <p>Convert your Bill of Quantities into a working project schedule using international productivity standards.</p>
+            </div>
+            
+            <div class="doc-grid">
+                <div class="doc-section">
+                    <h4><i class="fas fa-magic"></i> Step 1: Auto-Map</h4>
+                    <p>Matches each BOQ item (e.g., '100mm Blockwork') to a trade-specific productivity rate from the built-in database (200+ items).</p>
+                    <button class="primary-button" id="open-productivity-mapping-btn">View Mapping Panel</button>
+                </div>
+                
+                <div class="doc-section">
+                    <h4><i class="fas fa-calculator"></i> Step 2: Duration Analysis</h4>
+                    <p>Calculates required man-days based on Qty × Production Rate. Factors in crew sizes and scenario-based efficiencies (Slow, Average, Fast).</p>
+                </div>
+                
+                <div class="doc-section highlight">
+                    <h4><i class="fas fa-calendar-check"></i> Step 3: Generate Schedule</h4>
+                    <p>Creates a full task list with durations and auto-sequenced logic (Finish-to-Start links) for instant import into the project calendar.</p>
+                    <button class="primary-button" id="open-sch-preview-btn">Launch Schedule Preview</button>
+                </div>
+            </div>
+            <div class="doc-footer" style="margin-top:20px; padding:15px; background:rgba(255,255,255,0.05); border-radius:8px;">
+                <p><strong>Note:</strong> This module uses the 2024 International Productivity Standards for Building Construction. You can manually override any auto-calculated duration in the mapping panel.</p>
+            </div>
+        </div>
+    `;
+
+    const previewBtn = container.querySelector('#open-sch-preview-btn');
+    if (previewBtn) {
+        previewBtn.onclick = () => {
+            if (window.SchFromBoq) {
+                window.SchFromBoq.previewModal(AppState.currentJobNo);
+            } else {
+                alert("Scheduling engine not loaded.");
+            }
+        };
+    }
+
+    const mappingBtn = container.querySelector('#open-productivity-mapping-btn');
+    if (mappingBtn) {
+        mappingBtn.onclick = () => AppContext.onUpdate('productivity');
+    }
 }
 
 // --- UTILITY: Simple XML to JSON converter for project import ---
@@ -2647,4 +3183,206 @@ window.filterAllDocsSections = function(query) {
     ];
     galleryIds.forEach(id => window.filterGallery(id, query));
 };
+/**
+ * Gathers data from every tab/module and uploads it to categorized OneDrive folders
+ */
+async function handleOneDriveSyncAllx() {
+    const jobNo = AppState.currentJobNo;
+    if (!jobNo) return alert("Please select a project first.");
+
+    if (!window.DriveManager || !window.DriveManager.msAccessToken) {
+        alert("OneDrive not connected. Please go to Tools and connect.");
+        return;
+    }
+
+    const btn = document.getElementById('sync-onedrive-btn');
+    const origText = btn.innerText;
+    btn.innerText = "Syncing...";
+    btn.disabled = true;
+
+    try {
+        const project = await window.DB.getProject(jobNo);
+        const siteData = await window.DB.getSiteData(jobNo);
+        
+        // 1. Create/Find Root Folder: [ProjectName] - [ClientName]
+        const rootFolderName = `${project.projectDescription || project.jobNo} - ${project.clientName || 'Unknown Client'}`.replace(/[/\\?%*:|"<>]/g, '-');
+        const rootFolder = await window.DriveManager.findOrCreateOneDriveFolder(rootFolderName);
+        
+        // 2. Define Tab Mapping
+        const syncTasks = [
+            { folder: "01_Status", data: { status: siteData.status, progress: siteData.progress, log: siteData.statusLog }, fileName: "status_report.json" },
+            { folder: "02_BOQ", data: siteData.boq, fileName: "bill_of_quantities.json" },
+            { folder: "03_RFI", data: siteData.rfiLog, fileName: "rfi_log.json" },
+            { folder: "04_Materials", data: siteData.materialLog, fileName: "material_submittals.json" },
+            { folder: "05_Minutes_of_Meeting", data: siteData.mom, fileName: "mom_records.json" },
+            { folder: "06_Schedule", data: await getProjectSchedule(project, siteData), fileName: "construction_schedule.json" },
+            { folder: "07_Variations", data: siteData.variations, fileName: "variation_register.json" },
+            { folder: "08_Finances", data: siteData.paymentLog, fileName: "payments_and_invoices.json" }
+        ];
+
+        // 3. Execute Sync for each tab
+        for (const task of syncTasks) {
+            const subFolder = await window.DriveManager.findOrCreateOneDriveFolder(task.folder, rootFolder.id);
+            const content = JSON.stringify(task.data, null, 2);
+            await window.DriveManager.uploadOneDriveFile(task.fileName, "application/json", content, subFolder.id);
+            console.log(`Synced ${task.folder}...`);
+        }
+
+        alert("Project synchronized successfully! Folders created for all tabs in OneDrive.");
+    } catch (error) {
+        console.error("OneDrive Sync Failed:", error);
+        alert("Sync error: " + error.message);
+    } finally {
+        btn.innerText = origText;
+        btn.disabled = false;
+    }
+}
+
+// --- ONEDRIVE & CLOUD SYNC FUNCTIONS ---
+
+async function handleOneDriveSyncAll() {
+    const jobNo = AppState.currentJobNo;
+    if (!jobNo) return alert("Please select a project first.");
+
+    if (!window.DriveManager || !window.DriveManager.msAccessToken) {
+        alert("OneDrive not connected. Please go to the Tools tab, enter your Client ID, and click 'Connect OneDrive'.");
+        return;
+    }
+
+    const btn = document.getElementById('sync-onedrive-btn');
+    const origText = btn ? btn.innerHTML : "";
+    if (btn) {
+        btn.innerText = "Syncing...";
+        btn.disabled = true;
+    }
+
+    try {
+        const project = await window.DB.getProject(jobNo);
+        const siteData = await window.DB.getSiteData(jobNo);
+        
+        // 1. Create/Find Root Folder for the Project
+        const rootFolderName = `${project.projectDescription || project.jobNo} - ${project.clientName || 'Client'}`.replace(/[/\\?%*:|"<>]/g, '-');
+        const rootFolder = await window.DriveManager.findOrCreateOneDriveFolder(rootFolderName);
+        
+        // 2. Prepare data for each tab
+        const syncTasks = [
+            { folder: "01_Status", data: { status: siteData.status, progress: siteData.progress, log: siteData.statusLog }, fileName: "status.json" },
+            { folder: "02_BOQ", data: siteData.boq, fileName: "boq.json" },
+            { folder: "03_RFI", data: siteData.rfiLog, fileName: "rfi_log.json" },
+            { folder: "04_Materials", data: siteData.materialLog, fileName: "materials.json" },
+            { folder: "05_MoM", data: siteData.mom, fileName: "minutes_of_meeting.json" },
+            { folder: "06_Financials", data: siteData.paymentLog, fileName: "payments.json" },
+            { folder: "06_Variations", data: siteData.variations, fileName: "variations.json" },
+            { folder: "07_Payments", data: siteData.paymentLog, fileName: "payments.json" }
+        ];
+
+        // 3. Loop and Upload
+        for (const task of syncTasks) {
+            const subFolder = await window.DriveManager.findOrCreateOneDriveFolder(task.folder, rootFolder.id);
+            const content = JSON.stringify(task.data, null, 2);
+            await window.DriveManager.uploadOneDriveFile(task.fileName, "application/json", content, subFolder.id);
+        }
+
+        alert("Sync Complete! Folders created and data JSONs uploaded to OneDrive.");
+    } catch (error) {
+        console.error("OneDrive Sync Error:", error);
+        alert("Sync failed: " + error.message);
+    } finally {
+        if (btn) {
+            btn.innerHTML = origText;
+            btn.disabled = false;
+        }
+    }
+}
+/**
+ * Global Backup to Cloud (Full DB snapshot)
+ */
+async function handleCloudBackupx() {
+    if (!confirm("This will create a full system backup file on OneDrive. Continue?")) return;
+    
+    try {
+        const allData = {
+            projects: await window.DB.getAllProjects(),
+            siteData: await window.DB.getAllSiteData(),
+            timestamp: new Date().toISOString()
+        };
+        
+        const fileName = `UrbanAxis_Backup_${new Date().toISOString().split('T')[0]}.json`;
+        await window.DriveManager.uploadOneDriveFile(fileName, "application/json", JSON.stringify(allData), null);
+        alert("Backup uploaded to OneDrive root.");
+    } catch (e) {
+        alert("Backup failed: " + e.message);
+    }
+}
+async function handleCloudBackup() {
+    if (!window.DriveManager || !window.DriveManager.msAccessToken) {
+        return alert("OneDrive not connected.");
+    }
+    
+    try {
+        const projects = await window.DB.getAllProjects();
+        const siteData = await window.DB.getAllSiteData();
+        const backup = { projects, siteData, date: new Date().toISOString() };
+        
+        const fileName = `Full_Backup_${new Date().toISOString().split('T')[0]}.json`;
+        await window.DriveManager.uploadOneDriveFile(fileName, "application/json", JSON.stringify(backup), null);
+        alert("System backup uploaded to OneDrive root.");
+    } catch (e) {
+        alert("Backup failed: " + e.message);
+    }
+}
+/**
+ * Global Restore from Cloud
+ */
+async function handleCloudRestorex() {
+    alert("Functionality: This would fetch the latest .json backup from your OneDrive root and run window.DB.processProjectImport. Please select the file via the Import button for now.");
+}
+async function handleCloudRestore() {
+    alert("Please use the 'Load Project File' button to select a JSON/XML backup file. Automated cloud fetching is coming in the next update.");
+}
+/**
+ * Save Settings
+ */
+function saveOneDriveSettingsx() {
+    const cfg = {
+        msClientId: document.getElementById('od-client-id').value,
+        msTenantId: document.getElementById('od-tenant-id').value,
+        msRootId: document.getElementById('od-root-folder-id').value
+    };
+    localStorage.setItem('erp_onedrive_settings', JSON.stringify(cfg));
+    if (window.DriveManager) window.DriveManager.loadConfig();
+    alert("OneDrive settings saved.");
+}
+function saveOneDriveSettings() {
+    const cfg = {
+        msClientId: document.getElementById('od-client-id').value,
+        msTenantId: document.getElementById('od-tenant-id').value,
+        msRootId: document.getElementById('od-root-folder-id').value
+    };
+    localStorage.setItem('erp_onedrive_settings', JSON.stringify(cfg));
+    if (window.DriveManager) window.DriveManager.loadConfig();
+    alert("OneDrive settings saved locally.");
+}
+
+async function handleInitOneDriveStructure() {
+    if (!window.DriveManager) return alert("Drive Manager script not detected.");
+    const jobNo = AppState.currentJobNo;
+    if (!jobNo) return alert("Select a project first.");
+    const project = await window.DB.getProject(jobNo);
+    try {
+        await window.DriveManager.initializeProjectHierarchy(project);
+        alert("OneDrive folder structure initialized for " + jobNo);
+    } catch (e) {
+        alert("Failed: " + e.message);
+    }
+}
+// --- GLOBAL MODULE ASSIGNMENTS ---
+// Deferred using setTimeout to ensure modules are fully initialized (resolves circular dependency ReferenceError)
+setTimeout(() => {
+    window.ScheduleModule = ScheduleModule;
+    window.BoqModule = BoqModule;
+    window.VariationModule = VariationModule;
+    window.CbsWbsModule = CbsWbsModule;
+    window.BimDesignerModule = BimDesignerModule;
+}, 0);
 

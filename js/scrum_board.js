@@ -161,7 +161,9 @@ const ScrumBoard = (() => {
         const cards = document.querySelectorAll('.scrum-card');
         const columns = document.querySelectorAll('.scrum-column-content');
 
+        // Loop over cards
         cards.forEach(card => {
+            // Task status drag-and-drop
             card.addEventListener('dragstart', (e) => {
                 if (card.classList.contains('scrum-card-done')) { e.preventDefault(); return; }
                 card.classList.add('dragging');
@@ -172,8 +174,39 @@ const ScrumBoard = (() => {
                     onEditCallback(card.dataset.taskId, card.dataset.jobNo);
                 }
             });
+
+            // File drag-and-drop for uploading to Google Drive
+            card.addEventListener('dragover', (e) => {
+                if (e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    card.classList.add('drag-over-file');
+                }
+            });            
+            
+            card.addEventListener('dragleave', (e) => {
+                if (e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    card.classList.remove('drag-over-file');
+                }
+            });
+            
+            card.addEventListener('drop', (e) => {
+                if (e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    card.classList.remove('drag-over-file');
+                    
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0 && typeof window.handleScrumFileDrop === 'function') {
+                        window.handleScrumFileDrop(files, card.dataset.taskId, card.dataset.jobNo);
+                    }
+                }
+            });
         });
 
+        // Loop over columns
         columns.forEach(column => {
             column.addEventListener('dragover', e => { 
                 e.preventDefault(); 
@@ -187,11 +220,17 @@ const ScrumBoard = (() => {
                     column.insertBefore(draggable, afterElement);
                 }
             });
+            
             column.addEventListener('drop', e => {
                 e.preventDefault();
                 const draggable = document.querySelector('.dragging');
                 if (draggable && onUpdateCallback) {
                     const newStatus = column.parentElement.dataset.status;
+                    const role = window.localStorage.getItem('currentUserRole');
+                    if (role === 'draftsman' && newStatus === 'Done') {
+                        alert("Draftsmen are not authorized to move tasks to 'Done'.");
+                        return;
+                    }
                     onUpdateCallback(draggable.dataset.taskId, newStatus, draggable.dataset.jobNo);
                 }
             });
@@ -214,3 +253,4 @@ const ScrumBoard = (() => {
 
     return { render, renderByAssignee };
 })();
+//--- END OF FILE scrum_board.js ---

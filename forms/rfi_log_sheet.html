@@ -1,0 +1,33 @@
+<style>
+.msf-container { font-family: 'Segoe UI', sans-serif; font-size: 10pt; color: #333; max-width: 900px; margin: 0 auto; }
+.msf-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 2px solid #1a237e; margin-bottom: 12px; font-size: 0.85em; color: #555; }
+.log-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+.log-table th, .log-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+.log-table th { background-color: #1a237e; color: white; font-weight: bold; }
+.log-table tbody tr:nth-child(even) { background-color: #f9f9f9; }
+</style>
+<div class="form-container msf-container" style="background:#fff; padding:20px;">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <h2 style="color: #1a237e; margin: 0;">Request for Information (RFI) Log</h2>
+        <p style="margin: 5px 0;"><strong>Project:</strong> [Project Name] | <strong>Client:</strong> [Client Name]</p>
+    </div>
+    
+    <div style="margin-bottom: 15px;">
+        <p style="margin: 0;"><strong>Total RFIs Logged:</strong> <span class="total-count-placeholder"></span></p>
+    </div>
+
+    <table class="log-table">
+        <thead>
+            <tr>
+                <th style="width: 15%;">RFI No.</th>
+                <th style="width: 15%;">Date Submitted</th>
+                <th style="width: 40%;">Subject</th>
+                <th style="width: 15%;">Target Date</th>
+                <th style="width: 15%;">Status</th>
+            </tr>
+        </thead>
+        <tbody class="rfi-log-tbody">
+            <!-- Dynamic rows injected here -->
+        </tbody>
+    </table>
+</div>

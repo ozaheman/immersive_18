@@ -4,9 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Urban Axis - Project Dashboard</title>
+    <link rel="icon" href="data:,">
+    <title>Urban Axis Admin - Dashboard Project Hub</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/site_dashboard_premium.css">
     <link rel="stylesheet" href="css/print.css" media="print">
+
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <!-- 3D Dependencies (Three.js) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -36,9 +43,34 @@
             background: #f9f9f9;
             padding: 15px;
             border-radius: 8px;
-            overflow-y: auto;
-            max-height: 85vh;
+            min-width: 0; /* Prevents flex flex-child expanding fully */
+            max-width: 100%;
+            box-sizing: border-box;
         }
+
+        /* --- NEW: BOQ Button Layout Fixes --- */
+        #boq-tab .tab-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #boq-tab .tab-controls button {
+            white-space: normal; /* Allow text to wrap within buttons if needed */
+            line-height: 1.2;
+            text-align: center;
+            min-height: 32px;
+            padding: 4px 12px;
+        }
+
+        #boq-tab .tab-controls > div {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
 
         .site-project-details h3 {
             margin-top: 0;
@@ -194,16 +226,22 @@
             color: #4363d8;
         }
 
+        .outgoing-item:hover {
+            background-color: #f7fafc !important;
+            border-left: 4px solid #e17055;
+            padding-left: 11px !important; /* Adjust for border */
+        }
+
         .active-job-card h4 {
             margin: 0;
-            color: #333;
+            color: #222;
             font-size: 1.1em;
             line-height: 1.4;
         }
 
         .job-location {
             font-size: 0.85em;
-            color: #666;
+            color: #444;
             margin: 0;
         }
 
@@ -224,14 +262,14 @@
 
         .stat-label {
             font-size: 0.75em;
-            color: #666;
+            color: #444;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
 
         .stat-value {
             font-weight: bold;
-            color: #333;
+            color: #1a1a1a;
         }
 
         .job-progress-container {
@@ -494,7 +532,7 @@
 
         .comment-meta {
             font-size: 0.8em;
-            color: #888;
+            color: #555;
             margin-bottom: 4px;
         }
 
@@ -551,7 +589,7 @@
 
         .calendar-day.other-month {
             background-color: #f5f5f5;
-            color: #aaa;
+            color: #888;
         }
 
         .day-number {
@@ -642,7 +680,6 @@
             min-height: 200px;
             /* Minimum height for BIM viewer */
             border-radius: 4px;
-
             z-index: 1;
         }
 
@@ -671,13 +708,19 @@
         .sim-controls,
         .sim-controls1 {
             background: #eee;
-            padding: 10px;
-            margin-bottom: 10px;
+            padding: 6px 10px;
+            margin-bottom: 6px;
             border-radius: 5px;
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
             flex-wrap: wrap;
+            font-size: 12px;
+        }
+        .sim-controls .primary-button,
+        .sim-controls1 .primary-button {
+            padding: 4px 10px;
+            font-size: 11px;
         }
 
         .floor-selector,
@@ -772,13 +815,13 @@
         }
 
         .mom-list-info small {
-            color: #666;
+            color: #444;
             font-style: italic;
         }
 
 
         .welcome-message {
-            color: #666;
+            color: #333;
             margin-right: 15px;
             font-weight: bold;
             font-size: 0.95em;
@@ -793,7 +836,7 @@
             margin-top: 10px;
             font-size: 0.9em;
             min-height: 40px;
-            max-height: 150px;
+            max-height: 300px;
             overflow-y: auto;
             width: 100%;
             box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -801,7 +844,7 @@
 
         #active-tasks-list h5 {
             margin: 0 0 5px 0;
-            color: #666;
+            color: #333;
             font-size: 0.85em;
             text-transform: uppercase;
         }
@@ -821,7 +864,12 @@
             font-size: 0.8em;
             margin-left: 5px;
         }
-
+#active-tasks-list2 li span.progress {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 0.8em;
+            margin-left: 5px;
+        }
         /* Ensure Login Modal is visible regardless of container state */
         #login-modal {
             display: flex;
@@ -928,7 +976,7 @@
 
         .stat-card h3 {
             font-size: 0.85em;
-            color: #666;
+            color: #333;
             margin: 0 0 5px 0;
             text-transform: uppercase;
         }
@@ -1028,7 +1076,7 @@
 
         #file-preview-info {
             font-style: italic;
-            color: #666;
+            color: #444;
             margin-bottom: 15px;
         }
 
@@ -1079,6 +1127,157 @@
             padding: 5px;
             background: #fff;
         }
+
+        /* NEW: Floating Panel Styles */
+        .floating-panel {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            width: 750px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            max-height: 85vh;
+            border: 1px solid #ddd;
+        }
+        .panel-header {
+            background: #1e6f5c;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px 8px 0 0;
+            cursor: move;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        .panel-header .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .panel-body {
+            padding: 15px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .panel-footer {
+            padding: 12px 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .floating-task-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .floating-task-table th, .floating-task-table td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: left;
+        }
+        .floating-task-table th {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        .floating-task-table tr.drag-over {
+            border-top: 2px solid #4363d8;
+        }
+        .floating-task-table .drag-handle-row {
+            cursor: grab;
+            color: #999;
+            font-size: 16px;
+        }
+        .floating-task-table input {
+            width: 100%;
+            border: 1px solid #ccc;
+            padding: 2px 4px;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+           /* Styles for Material Submittal Modal */
+        .msf-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .msf-full {
+            grid-column: span 2;
+        }
+
+        .msf-section {
+            border: 1px solid #ddd;
+            padding: 14px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .msf-section h4 {
+            margin: 0 0 12px;
+            font-size: 0.95em;
+            color: #1a237e;
+            border-bottom: 2px solid #c5cae9;
+            padding-bottom: 6px;
+        }
+
+        .msf-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 6px 12px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .msf-row label {
+            font-weight: 600;
+            font-size: 0.88em;
+            color: #555;
+            text-align: right;
+        }
+
+        .msf-row input,
+        .msf-row textarea,
+        .msf-row select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 0.9em;
+        }
+
+        .msf-row .auto-val {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #333;
+            padding: 6px 0;
+        }
+
+        .msf-checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+        }
+
+        .msf-checks label {
+            font-weight: 400;
+            font-size: 0.88em;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
     </style>
 </head>
 
@@ -1086,7 +1285,7 @@
 
     <div id="login-modal" class="modal-overlay">
         <div class="modal-content" style="width: 400px; text-align: center;">
-            <h2>Project Dashboard Login</h2>
+            <h2 style="display: flex; justify-content: center; align-items: center;"><img src="logo/immersive-logo.svg" style="height: 1.2em; vertical-align: middle; margin-right: 15px;" alt="Company Logo"> Project Dashboard Login</h2>
             <div class="input-group">
                 <select id="login-role">
                     <option value="site">Site Engineer</option>
@@ -1113,11 +1312,15 @@
 
     <div id="main-site-container">
         <header class="app-header">
-            <h1 id="dashboard-title">Site Dashboard</h1>
+            <h1 id="dashboard-title"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd; display:inline-block; vertical-align:middle; margin-right:10px; margin-bottom:4px;" viewBox="0 0 60.13 61.78" xmlns:xlink="http://www.w3.org/1999/xlink"><g id="Layer_x0020_1"><g id="_2049863147520"><path class="fil0" d="M27.69 0l8.27 6.94 -18.56 22.12c-2.95,3.52 -4.75,5.88 -5.42,7.08 -1.05,1.97 -1.36,4.01 -0.89,6.12 0.47,2.12 1.84,4.14 4.12,6.05 2.31,1.94 4.46,2.93 6.44,2.96 1.98,0.03 3.67,-0.55 5.08,-1.75 1.41,-1.2 3.47,-3.4 6.18,-6.63l18.96 -22.6 8.27 6.94 -18.01 21.47c-4.11,4.9 -7.24,8.19 -9.39,9.84 -2.15,1.65 -4.4,2.68 -6.77,3.07 -2.36,0.4 -4.88,0.16 -7.57,-0.68 -2.7,-0.86 -5.65,-2.62 -8.88,-5.33 -3.89,-3.26 -6.46,-6.18 -7.71,-8.77 -1.25,-2.59 -1.85,-5.09 -1.81,-7.51 0.04,-2.43 0.54,-4.57 1.5,-6.46 1.42,-2.79 4.06,-6.47 7.89,-11.05l18.29 -21.8z"></path><rect class="fil1" transform="matrix(0.993423 0.833561 -0.666562 0.794404 39.7777 10.1426)" width="8.32" height="30.37"></rect></g></g></svg>Site Dashboard <img src="logo/immersive-logo.svg" style="height: 1.2em; margin-left: 30px; vertical-align: middle;" alt="Company Logo"></h1>
             <div class="dashboard-header-controls">
                 <span id="welcome-user-msg" class="welcome-message"></span>
+                 <button id="sync-onedrive-btn" class="primary-button" style="background-color: #0078d4;">🔄 Sync All to OneDrive</button>
+    <button id="cloud-backup-btn" class="secondary-button">☁️ Cloud Backup</button>
+    <button id="cloud-restore-btn" class="secondary-button">📂 Cloud Restore</button>
                 <button id="logout-btn" class="primary-button">Logout</button>
                 <button id="load-data-btn" class="secondary-button">Load Project File</button>
+                
                 <button id="save-data-btn">Save & Share Updates</button>
             </div>
         </header>
@@ -1173,7 +1376,7 @@
         </div>
 
         <div class="site-main-layout">
-            <div class="site-project-list">
+            <div id="site-project-list" class="site-project-list">
                 <h2>Projects</h2>
                 <table id="project-list-table">
                     <thead>
@@ -1194,7 +1397,8 @@
                 <h3 id="details-project-name">Select a Project</h3>
                 <p id="details-project-info"></p>
                 <hr>
-                <div id="control-tabs-container" class="tabs control-tabs">
+                <div style="position: sticky; top: 0; background: #fff; z-index: 1000; padding: 10px 0; border-bottom: 1px solid #ddd; margin-bottom: 15px;">
+<div id="control-tabs-container" class="tabs control-tabs">
                     <button class="tab-button" data-tab="global-overview">Global Overview</button>
                     <button class="tab-button" data-tab="client-info">Client Info</button>
                     <button class="tab-button" data-tab="contractor-info">Contractor Info</button>
@@ -1210,6 +1414,7 @@
                     <button class="tab-button" data-tab="vendor-management">Vendor Management</button>
                     <button class="tab-button" data-tab="long-lead-items">Long Lead Items</button>
                     <button class="tab-button" data-tab="mos">Method of Statements</button>
+                    <button class="tab-button" data-tab="material-testing">🧪 Material Testing</button>
                     <button class="tab-button" data-tab="tools">Tools</button>
                     <button class="tab-button" data-tab="photos">Photos</button>
                     <button class="tab-button" data-tab="documents">Documents</button>
@@ -1223,13 +1428,72 @@
                     <button class="tab-button" data-tab="inventory">Inventory</button>
                     <button class="tab-button" data-tab="budget">Budget</button>
                     <button class="tab-button" data-tab="cbs-wbs">CBS<->WBS Integration</button>
+                    <button class="tab-button" data-tab="productivity">Productivity</button>
+                    <button class="tab-button" data-tab="boq-schedule">BOQ Schedule Docs</button>
                     <button class="tab-button" data-tab="variation">Variation Management</button>
                     <button class="tab-button" data-tab="bim-designer">BIM Designer</button>
+                    <button class="tab-button" data-tab="boq-analysis">Project 3D Analysis</button>
+                    <button class="tab-button" data-tab="global-boq-analysis">Global 3D Analysis</button>
                     <button class="tab-button" data-tab="calendar">Calendar</button>
                 </div>
-
+                </div>
+                <div id="tab-content-container" style="flex-grow: 1; padding: 10px;">
 
                 <!-- TAB CONTENT PANELS -->
+
+                <!-- Productivity Module Tab -->
+                <div id="productivity-tab" class="tab-content">
+                    <div id="productivity-container"></div>
+                </div>
+
+                <!-- Material Testing Tab -->
+                <div id="material-testing-tab" class="tab-content">
+                    <div class="tab-controls" style="flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                        <h4>🧪 Material Testing (Know-How)</h4>
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                            <input type="text" id="ctu-search-input" class="search-input" placeholder="Search tests, standards, materials...">
+                            <select id="ctu-category-filter" class="search-input" style="width:auto;"><option value="">All Categories</option></select>
+                            <select id="ctu-uniformat-filter" class="search-input" style="width:180px;"><option value="">All UniFormat</option></select>
+                            <button id="ctu-matrix-btn" class="secondary-button">📊 Frequency Matrix</button>
+                            <button id="ctu-itp-btn" class="secondary-button">📋 ITP Matrix</button>
+                            <button id="ctu-stats-btn" class="secondary-button">📈 Stats</button>
+                            <button id="ctu-refresh-btn" class="primary-button" style="background:#0ea5e9;">🔄 Refresh</button>
+                            <button class="secondary-button" onclick="window.print()">🖨️ Print</button>
+                        </div>
+                    </div>
+                    <div id="material-testing-container" style="min-height:300px;">
+                        <div style="display:flex; justify-content:center; align-items:center; padding:60px; color:#94a3b8;">
+                            <div style="text-align:center;">
+                                <div style="font-size:2em; margin-bottom:12px;">🧪</div>
+                                <p>Select this tab to load the Material Testing database.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOQ Schedule Documentation Tab -->
+                <div id="boq-schedule-tab" class="tab-content">
+                    <div class="tab-controls">
+                        <h4>BOQ to Schedule - Automated Logic</h4>
+                        <button class="secondary-button" onclick="window.print()">Print Documentation</button>
+                    </div>
+                    <div id="boq-schedule-docs-container" style="background:#fff; padding:20px; border-radius:8px; border:1px solid #e2e8f0; line-height:1.6; color:#334155; max-width:900px; margin:0 auto;">
+                        <p style="color:#64748b; font-style:italic;">Initializing documentation...</p>
+                    </div>
+                </div>
+
+                <!-- BOQ Analysis Tab -->
+                <div id="boq-analysis-tab" class="tab-content">
+                    <h2>BOQ Latent Space Analysis (Project Neural Space)</h2>
+                    <div id="boq-analysis-container"></div>
+                </div>
+                <div id="global-boq-analysis-tab" class="tab-content">
+                    <h2>Global BOQ Latent Space (All Projects)</h2>
+                    <div id="global-boq-analysis-container" style="height: 700px; background: #050505; border-radius: 12px; position: relative; overflow: hidden; box-shadow: inset 0 0 50px rgba(0,0,0,0.5);">
+                        <div id="global-neural-space-viz" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+
                 <div id="global-overview-tab" class="tab-content">
                     <div class="tab-controls">
                         <h3>Active Projects Progress Overview</h3>
@@ -1377,7 +1641,7 @@
                     
                     <div style="background: #e7f3ff; border-left: 5px solid #2196F3; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
                         <h5 style="margin-top:0; color: #0d47a1;">📘 Quick Guide: How to use MoS</h5>
-                        <ul style="margin: 5px 0 0 20px; font-size: 0.9em; color: #333; line-height: 1.5;">
+                        <ul style="margin: 5px 0 0 20px; font-size: 0.9em; color: #334155; line-height: 1.5;">
                             <li><strong>Objective:</strong> Document standardized procedures for construction activities to ensure quality and safety on site.</li>
                             <li><strong>Uploading:</strong> Enter Title, Date, and optional Expiry. Select the MoS file (PDF/Image) and click <strong>Upload MoS</strong>.</li>
                             <li><strong>Search & Filter:</strong> Use the search bar for keywords and the dropdown to filter by source (Project, Master, or Tender).</li>
@@ -1410,6 +1674,7 @@
                 </div>
                 <!-- NEW: Client Info Tab -->
                 <div id="client-info-tab" class="tab-content">
+                    <div id="client-info-container"></div>
                     <h4>Client Information</h4>
                     <p>Manage detailed client information for this project.</p>
                     <div style="margin-bottom: 15px; background: #eef; padding: 10px; border-radius: 5px; border: 1px solid #ccd;">
@@ -1457,6 +1722,7 @@
 
                 <!-- NEW: Contractor Info Tab -->
                 <div id="contractor-info-tab" class="tab-content">
+                    <div id="contractor-info-container"></div>
                     <h4>Main Contractor Information</h4>
                     <p>Manage detailed contractor information for this project.</p>
                     <div style="margin-bottom: 15px; background: #eef; padding: 10px; border-radius: 5px; border: 1px solid #ccd;">
@@ -1541,7 +1807,7 @@
                         <h4>Minutes of Meeting (MoM)</h4>
                         <div style="display:flex; gap:10px;">
                             <input type="text" id="mom-search-input" class="search-input" placeholder="Search MoM records...">
-                            <button id="new-mom-btn-tab" class="primary-button">New MoM</button>
+                            <button id="new-mom-btn-tab" class="primary-button">+ New MoM</button>
                             <button data-module="mom" class="secondary-button report-btn">Report</button>
                         </div>
                     </div>
@@ -1639,6 +1905,10 @@
                             <label>Attach Project Documents (Ctrl+Click to multi-select)</label>
                             <select id="bulletin-doc-link-select" multiple size="4" style="width:100%;"></select>
                         </div>
+                        <div class="input-group" style="margin-top: 10px; display: flex; align-items: center; gap: 10px; background: #fffde7; padding: 10px; border-radius: 6px; border: 1px solid #ffe082;">
+                            <input type="checkbox" id="bulletin-send-email" style="width: auto;">
+                            <label for="bulletin-send-email" style="margin-bottom: 0; font-size: 0.9em;">Send Email Notification to Project Team</label>
+                        </div>
                         <button id="post-bulletin-btn" class="primary-button" style="margin-top: 10px;">Post Bulletin</button>
                     </div>
                     <div id="bulletin-feed"></div>
@@ -1657,17 +1927,7 @@
                     <div id="rfi-log-list" style="margin-top: 15px;"></div>
                 </div>
 
-
-        <div id="client-info-tab" class="tab-content">
-            <div id="client-info-container"></div>
-        </div>
-
-        <div id="contractor-info-tab" class="tab-content">
-            <div id="contractor-info-container"></div>
-        </div>
-
-
-        <div id="materials-tab" class="tab-content">
+                <div id="materials-tab" class="tab-content">
                     <div class="tab-controls">
                         <label class="archive-toggle-label" style="display:flex; align-items:center; gap:5px; margin-left:auto; order:99; background: #f8f9fa; padding: 4px 8px; border-radius: 4px; border: 1px solid #ddd; font-size: 0.85em;"><input type="checkbox" id="material-show-archived" class="show-archived-checkbox"> Show Archived</label>
                         <button id="new-material-submittal-btn" class="form-btn">+ New Material Submittal</button>
@@ -1683,18 +1943,48 @@
                         <input type="text" id="boq-search-input" class="search-input"
                             placeholder="Search Description...">
                         <div style="display: flex; gap: 10px; align-items: center;">
-                            <input type="file" id="boq-import-input" accept=".csv" style="display:none;">
-                            <button id="boq-import-btn" class="secondary-button"
+                            <div style="display:flex; align-items:center; gap:8px; margin-right:10px; background: #f1f5f9; padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                                <label style="font-size:0.75rem; font-weight:600; color:#475569; white-space:nowrap;">Confidence: <span id="automatch-threshold-val">70</span>%</label>
+                                <input type="range" id="automatch-threshold-slider" min="10" max="95" value="70" style="width:80px; height:4px; cursor:pointer;" oninput="document.getElementById('automatch-threshold-val').textContent = this.value">
+                            </div>
+                            <!-- Repositioned Contractor Filter -->
+                            <select id="boq-contractor-main-filter" class="form-select-sm" style="border: 1px solid #e2e8f0; background: #fff; font-size: 0.8em; min-width: 140px; border-radius: 6px; padding: 4px 8px;">
+                                <option value="">Filter By Entity...</option>
+                            </select>
+                            <input type="file" id="boq-import-input" accept=".csv,.json" style="display:none;">
+                            <button id="boq-import-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px;"
                                 onclick="document.getElementById('boq-import-input').click()">Import</button>
-                            <button id="boq-export-btn" class="secondary-button">Export</button>
-                            <button id="add-boq-item-btn" class="secondary-button">+ Add Item</button>
-                            <button class="secondary-button generate-pdf-btn" data-tab="boq">Generate PDF Report</button>
+                            <button id="boq-export-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px;">Export</button>
+                            <button id="boq-load-sample-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px;">Load Sample BOQ</button>
+                            <button id="boq-add-item-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px; background: var(--primary-color); border: 1px solid var(--primary-color); color: white;">Add Item</button>
+                            <button id="ai-automatch-btn" class="primary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px; background: var(--primary-color); border-color: var(--primary-color);">🤖 AI Automatch</button>
+                            <button id="reload-all-uniformat-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px; background: #fef3c7; border-color: #fcd34d; color: #92400e;">🔄 Reload all from UniFormat</button>
+                            <button id="tokenize-uniformat-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px;">🧠 Tokenise UniFormat</button>
+                            <button id="boq-generate-pdf-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px; background: #ecfdf5; border-color: #6ee7b7; color: #065f46;">📄 Generate PDF</button>
+                            <button id="boq-selection-mode-btn" class="secondary-button" style="height: 32px; padding: 0 12px; font-size: 0.85rem; display: flex; align-items: center; border-radius: 6px; background: var(--primary-color); border-color: var(--primary-color); color: #fff;">Select Items</button>
+                            <button id="boq-bulk-delete-btn" class="danger-button" style="display: none; height: 32px; padding: 0 12px; font-size: 0.85rem; align-items: center; border-radius: 6px; background: #ef4444;">Delete Selected (<span id="boq-selected-count">0</span>)</button>
                         </div>
                     </div>
-                    <!-- FIX: REMOVED DUPLICATE SNAG LIST CONTAINER -->
-                    <div id="boq-actions-container"
-                        style="margin: 15px 0; border-top: 1px solid #ddd; padding-top: 15px;">
-                        <!-- Buttons will be dynamically inserted here by boq_module.js -->
+                    <div id="boq-matching-status" style="display:none; padding:10px; background:#e1e7ff; color:#4363d8; border-radius:8px; margin: 10px 0; font-size:0.9em; font-weight:bold; border: 1px solid #c7d2fe;"></div>
+                    <div id="boq-actions-container" class="button-group" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <div class="filter-controls" style="display: flex; gap: 8px; align-items: center; background: #f1f5f9; padding: 5px 12px; border-radius: 20px; border: 1px solid #e2e8f0;">
+                            <i class="fas fa-filter" style="color: #64748b;"></i>
+                            <select id="boq-view-filter" class="form-select-sm" style="border: none; background: transparent; font-size: 0.9em; font-weight: 600; color: #1e293b;">
+                                <option value="all">View: All Activities</option>
+                                <option value="contractor">By Contractor / Sub-Contractor / Supplier</option>
+                                <option value="role">By Role</option>
+                            </select>
+                            <select id="boq-entity-filter" class="form-select-sm" style="border: none; background: transparent; font-size: 0.9em; min-width: 150px; display: none;">
+                                <option value="">Select Entity...</option>
+                            </select>
+                        </div>
+                        <div id="boq-billing-actions" style="display: none; align-items: center; gap: 10px;">
+                            <label class="checkbox-container" style="font-size: 0.9em; font-weight: 600;">
+                                <input type="checkbox" id="boq-include-sub-check"> Raise Bill (Include Subs)
+                            </label>
+                            <button id="boq-raise-bill-btn" class="primary-button small-button">Submit Bill</button>
+                        </div>
+                        <div style="flex: 1;"></div>
                     </div>
                     <!-- MODIFIED TOTALS SECTION -->
                     <div id="boq-totals">
@@ -1712,18 +2002,26 @@
                         <table id="boq-table">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
+                                    <th class="boq-select-col" style="display: none; width: 40px; text-align: center;"><input type="checkbox" id="boq-select-all"></th>
+                                    <th style="width: 60px;">ID</th>
                                     <th>Description</th>
-                                    <th>UniFormat (CBS)</th>
-                                    <th>Unit</th>
-                                    <th>Qty</th>
-                                    <th>Rate</th>
-                                    <th>Amount</th>
-                                    <th>Prev %</th>
-                                    <th>Current %</th>
-                                    <th>Total %</th>
-                                    <th>Work Done</th>
-                                    <th>Del</th>
+                                    <th style="width: 60px;">Unit</th>
+                                    <th style="width: 80px;">Qty</th>
+                                    <th style="width: 90px;">Rate</th>
+                                    <th style="width: 100px;">Amount</th>
+                                    <th style="width: 60px;">Prev %</th>
+                                    <th style="width: 60px;">Current %</th>
+                                    <th style="width: 60px;">Total %</th>
+                                    <th style="width: 100px;">Work Done</th>
+                                    <th style="width: 140px;">
+                                        UniFormat (CBS)
+                                        <br>
+                                        <input type="text" id="boq-cbs-header-search" placeholder="🔍 Search CBS..." style="width: 100%; font-size: 0.8em; margin-top: 4px; padding: 2px 5px; border: 1px solid #ddd; border-radius: 4px;">
+                                    </th>
+                                    <th style="width: 150px;">Contractor / Sub-Contractor / Supplier</th>
+                                    <th style="width: 100px;">Role</th>
+                                    <th style="width: 100px;">Activity</th>
+                                    <th style="width: 40px;">Del</th>
                                 </tr>
                             </thead>
                             <tbody id="boq-table-body"></tbody>
@@ -1731,8 +2029,8 @@
                     </div>
                 </div>
 
-                <div id="schedule-tab" class="tab-content" style="overflow-x: auto;">
-                    <div class="tab-controls">
+                <div id="schedule-tab" class="tab-content" style="padding: 15px; overflow-y:auto; overflow-x:auto; max-height:calc(100vh - 150px); max-width: 90%; box-sizing: border-box;">
+                    <div class="tab-controls" style="padding-right: 20px;">
                         <h3>Project Construction Schedule & BIM Simulation</h3>
                         <div style="display: flex; align-items: center; gap: 5px;">
                             <select id="schedule-page-size">
@@ -1744,7 +2042,7 @@
                             <button id="print-schedule-btn" class="secondary-button">Generate PDF</button>
                         </div>
                     </div>
-                    <div class="sim-controls">
+                    <div class="sim-controls" style="padding-right: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 15px;">
                         <div>
                             <button id="play-simulation-btn" class="primary-button">▶ Play</button>
                             <button id="goto-current-date-btn" class="primary-button">Current Date</button>
@@ -1757,24 +2055,24 @@
         .gantt-checkbox-container {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            padding: 10px;
+            gap: 6px;
+            padding: 6px 10px;
             background: #f8f9fa;
-            border-radius: 8px;
+            border-radius: 6px;
             border: 1px solid #e0e0e0;
-            margin-bottom: 15px;
+            margin-bottom: 8px;
             align-items: center;
         }
         .gantt-checkbox-label {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 500;
             color: #444;
-            padding: 6px 10px;
-            border-radius: 6px;
+            padding: 3px 6px;
+            border-radius: 4px;
             transition: background 0.2s, box-shadow 0.2s;
             border: 1px solid transparent;
         }
@@ -1849,7 +2147,7 @@
             border-top: 1px solid #eee;
         }
     </style>
-    <div id="gantt-options-container" class="gantt-checkbox-container">
+    <div id="gantt-options-container" class="gantt-checkbox-container" style="padding-right: 20px;">
         <button id="set-baseline-btn" class="secondary-button" title="Lock the current schedule as the baseline tracking layer.">Set Baseline</button>
         
         <div class="gantt-options-dropdown">
@@ -1857,7 +2155,7 @@
             <div class="gantt-options-content">
                 <label class="gantt-checkbox-label"><input type="checkbox" id="show-baseline-toggle" checked> Show Baseline</label>
                 <label class="gantt-checkbox-label"><input type="checkbox" id="show-connections-toggle" checked> Connections</label>
-                <label class="gantt-checkbox-label"><input type="checkbox" id="unify-branches-toggle"> Unified Branches</label>
+                <label class="gantt-checkbox-label"><input type="checkbox" id="unify-branches-toggle" checked> Unified Branches</label>
                 <div class="gantt-divider"></div>
                 <label class="gantt-checkbox-label"><input type="checkbox" id="gantt-show-details-task-no"> Task No Details</label>
                 <label class="gantt-checkbox-label"><input type="checkbox" id="gantt-show-dates-columns" checked> Date Columns</label>
@@ -1869,6 +2167,10 @@
                 <label class="gantt-checkbox-label"><input type="checkbox" id="gantt-show-vertical-grid"> Vertical Grid</label>
                 <label class="gantt-checkbox-label"><input type="checkbox" id="gantt-vertical-labels"> Vertical Labels</label>
                 <label class="gantt-checkbox-label" title="Tighten timeline to only cover the actual tasks range."><input type="checkbox" id="gantt-fit-timeline"> Fit Timeline to Range</label>
+                <label class="gantt-checkbox-label"><input type="checkbox" id="gantt-manual-mesh-map" onchange="const s=document.getElementById('simulation-slider'); if(s) { const e=new Event('input'); s.dispatchEvent(e); }"> Manual Mesh Mapping</label>
+                <label class="gantt-checkbox-label" title="Link/map standard UniFormat codes and floor identifiers"><input type="checkbox" id="gantt-uniformat-mesh-map" onchange="const s=document.getElementById('simulation-slider'); if(s) { const e=new Event('input'); s.dispatchEvent(e); }"> Link UniFormat & Floor Mapping</label>
+                <div class="gantt-divider"></div>
+                <button id="open-task-editor-btn" class="secondary-button" style="width:100%; background:#fff3e0; border-color:#ff9800; color:#e65100; padding:6px 10px; font-size:12px; cursor:pointer;">🛠️ Task Editor (Floating)</button>
                 <div class="gantt-divider"></div>
                 <label class="gantt-checkbox-label" title="Repeat headers on every page during printing."><input type="checkbox" id="gantt-print-repeat-headers" checked> Repeat Headers</label>
                 <label class="gantt-checkbox-label" title="Expand task column to show full names in PDF."><input type="checkbox" id="gantt-print-fit-names" checked> Full Task Names</label>
@@ -1920,27 +2222,71 @@
                             </select>
                         </div>
                     </div>
-                    <button id="add-custom-task-btn" class="secondary-button small-button"
-                        style="margin-bottom: 10px;">+ Add New Task</button>
-                    <div class="floor-selector" id="floor-selector-container"></div>
-                    <div style="display:flex; flex-direction:column; gap:20px;">
-                        <div id="villa-schedule-preview1" class="document-preview"
-                            style="border: 1px solid #ccc; height: 600px; overflow-y:auto; overflow-x:scroll;">
+                    <!-- Schedule Toolbar -->
+                    <div id="schedule-toolbar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 10px; background:linear-gradient(135deg,#263238,#37474f); border-radius:6px; margin-bottom:8px;">
+                        <button id="toggle-task-editor-btn" class="schedule-toolbar-btn" title="Open/Close Task Editor" onclick="
+                            const editor = document.getElementById('floating-task-editor');
+                            if(editor) { editor.style.display = editor.style.display === 'none' ? 'block' : 'none'; }
+                        ">🛠️ Task Editor</button>
+                        <button id="toggle-bim-viewer-btn" class="schedule-toolbar-btn active" title="Toggle BIM 3D Viewer" onclick="
+                            const container = document.getElementById('bim-viewer-container');
+                            const isOn = this.classList.toggle('active');
+                            if(isOn) {
+                                window.BIMViewer = BIMViewer;
+                                if(container) container.style.display = 'block';
+                                if(window.BIMViewer && window.BIMViewer.init) {
+                                    window.BIMViewer.init('bim-viewer-container');
+                                }
+                                this.innerHTML = '🏗️ BIM: ON';
+                            } else {
+                                window.BIMViewer = null;
+                                if(container) container.style.display = 'none';
+                                this.innerHTML = '🏗️ BIM: OFF';
+                            }
+                        ">🏗️ BIM: ON</button>
+                        <button id="add-custom-task-btn" class="schedule-toolbar-btn" title="Add a custom task to the schedule">+ New Task</button>
+                        <div style="margin-left:auto;" class="floor-selector" id="floor-selector-container"></div>
+                    </div>
+                    <style>
+                        .schedule-toolbar-btn {
+                            background: rgba(255,255,255,0.12);
+                            color: #e0e0e0;
+                            border: 1px solid rgba(255,255,255,0.15);
+                            padding: 4px 12px;
+                            border-radius: 4px;
+                            font-size: 11px;
+                            cursor: pointer;
+                            transition: all 0.2s;
+                            white-space: nowrap;
+                        }
+                        .schedule-toolbar-btn:hover {
+                            background: rgba(255,255,255,0.25);
+                            color: #fff;
+                        }
+                        .schedule-toolbar-btn.active {
+                            background: rgba(76,175,80,0.3);
+                            border-color: #4caf50;
+                            color: #a5d6a7;
+                        }
+                    </style>
+                    <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+                        <div id="villa-schedule-preview1" class="document-preview full-width"
+                            style="border: 1px solid #ccc; height: 50vh; min-height:300px; overflow-y:auto; overflow-x:scroll;">
                             <p style="padding: 20px;">Select a project to load the schedule.</p>
                         </div>
-                        <div id="bim-viewer-container" style="border:1px solid #ccc; height:600px; position:relative;">
+                        <div id="bim-viewer-container" style="border:1px solid #ccc; height:45vh; min-height:250px; position:relative;">
                             <div id="bim-loading"
                                 style="color:white; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);">
                             </div>
                             <div id="bim-tooltip"
-                                style="position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.8); color:white; padding:10px; border-radius:5px; display:none; pointer-events:none; z-index:100; max-width:200px;">
+                                style="position:absolute; top:10px; left:10px; background:rgba(0, 0, 0, 0.8); color:white; padding:10px; border-radius:5px; display:none; pointer-events:none; z-index:100; max-width:200px;">
                                 <strong id="bim-item-name">Item Name</strong><br>
                                 Status: <span id="bim-item-status">-</span><br>
                                 Progress: <span id="bim-item-progress">0%</span>
                             </div>
                         </div>
                     </div>
-                    <div class="sim-controls1">
+                    <div class="sim-controls1" style="padding-right: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 15px;">
                         <div>
                             <button id="play-simulation-btn1" class="primary-button">▶ Play</button>
                             <button id="goto-current-date-btn1" class="primary-button">Current Date</button>
@@ -1957,7 +2303,19 @@
                             <li style="color:#999;">No active tasks selected...</li>
                         </ul>
                     </div>
+                      <div id="active-tasks-list2">
+                        <h5>Current Activities</h5>
+                        <ul>
+                            <li style="color:#999;">No active tasks selected...</li>
+                        </ul>
+                    </div>
+                    <div id="mesh-debug-list" style="margin-top:20px; border:1px solid #ccc; padding:10px; border-radius:5px; max-height:300px; overflow-y:auto;">
+                        <h5>Mesh Elements Mapping (Debug)</h5>
+                        <ul id="mesh-debug-ul" style="font-size:11px; padding-left:15px; margin-bottom:0;"></ul>
+                    </div>
+                    </div>
 
+                    <!-- Legacy Floating Task Editor Block Removed -->
 
                 </div>
 
@@ -1983,6 +2341,332 @@
 
                 <div id="tools-tab" class="tab-content">
                     <h3>Project Management Tools</h3>
+                    
+                    <!-- NEW: Universal Email Configuration -->
+                    <div id="email-config-section" style="background: #f8f9fa; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
+                        <h4 style="margin-top: 0; color: #2c3e50; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <span>📧 Universal Email & WhatsApp Configuration</span>
+                            <small style="font-weight: normal; font-size: 0.6em; background: #e9ecef; padding: 2px 8px; border-radius: 10px;">Multi-Module SMTP Profiles</small>
+                        </h4>
+                        <p style="font-size: 0.9em; color: #666; margin-bottom: 15px;">Configure SMTP settings for each module. Save separate profiles for Admin, HR, Scrum, and Main Project.</p>
+                        
+                        <!-- Profile Load / Save Controls -->
+                        <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; padding: 12px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px;">
+                            <div class="input-group" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+                                <label for="smtp-profile-load" style="font-weight: 600; color: #4338ca; font-size: 0.85em;">Load Saved Profile</label>
+                                <select id="smtp-profile-load" style="height: 35px; box-sizing: border-box; width: 100%;">
+                                    <option value="">-- Select Profile --</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="hr_management">HR Management</option>
+                                    <option value="scrum">Scrum</option>
+                                    <option value="main_project">Main Project</option>
+                                    <option value="design_center">Design Center</option>
+                                </select>
+                            </div>
+                            <div class="input-group" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+                                <label for="smtp-profile-save-name" style="font-weight: 600; color: #4338ca; font-size: 0.85em;">Save Setting As</label>
+                                <input type="text" id="smtp-profile-save-name" placeholder="e.g., admin, hr_management, scrum" style="height: 35px; box-sizing: border-box; width: 100%;">
+                            </div>
+                            <button id="smtp-profile-save-btn" class="primary-button" style="height: 35px; padding: 0 16px; white-space: nowrap; background: #4338ca; border-color: #3730a3;">💾 Save Profile</button>
+                            <button id="smtp-profile-load-btn" class="secondary-button" style="height: 35px; padding: 0 16px; white-space: nowrap;">📂 Load</button>
+                            <button id="smtp-profile-delete-btn" class="secondary-button" style="height: 35px; padding: 0 12px; white-space: nowrap; background: #fee2e2; border-color: #fca5a5; color: #dc2626;">🗑️</button>
+                        </div>
+
+                        <!-- Quick Setup -->
+                        <div class="input-group" style="margin-bottom: 12px;">
+                            <label for="smtpProviderQuick">Quick Setup (Provider Preset)</label>
+                            <select id="smtpProviderQuick" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; height: 35px; width: 100%;">
+                                <option value="custom">Custom / Other</option>
+                                <option value="gmail">Gmail</option>
+                                <option value="yahoo">Yahoo Mail</option>
+                                <option value="outlook">Outlook / Office365</option>
+                            </select>
+                        </div>
+
+                        <!-- SMTP Server -->
+                        <div class="input-group" style="margin-bottom: 12px;">
+                            <label for="smtpServer">SMTP Server</label>
+                            <input type="text" id="smtpServer" placeholder="e.g., smtp.gmail.com or smtp.office365.com" style="height: 35px; box-sizing: border-box; width: 100%;">
+                        </div>
+
+                        <!-- Port -->
+                        <div class="input-group" style="margin-bottom: 12px;">
+                            <label for="smtpPort">Port</label>
+                            <input type="number" id="smtpPort" placeholder="587 or 465" value="587" style="height: 35px; box-sizing: border-box; width: 100%;">
+                        </div>
+                        
+                        <!-- User -->
+                        <div class="input-group" style="margin-bottom: 12px;">
+                            <label for="smtpUser">User (Email Address)</label>
+                            <input type="email" id="smtpUser" placeholder="your-email@provider.com" style="height: 35px; box-sizing: border-box; width: 100%;">
+                        </div>
+
+                        <!-- Password -->
+                        <div class="input-group" style="margin-bottom: 12px;">
+                            <label for="smtpPass">App Password / Password</label>
+                            <input type="password" id="smtpPass" placeholder="••••••••••••" style="height: 35px; box-sizing: border-box; width: 100%;">
+                        </div>
+                        
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #eee;">
+                        <div class="input-group" style="margin-bottom: 0; flex-direction: row; align-items: center; gap: 10px;">
+                            <input type="checkbox" id="smtpSecure" checked style="width: auto;">
+                            <label for="smtpSecure">Use Secure Link (SSL/TLS)</label>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button id="validate-smtp-config-btn" class="secondary-button" style="background: #f39c12; border-color: #e67e22; color: #fff;">Connect to validate email ping</button>
+                            <button id="save-smtp-config-btn" class="primary-button">Save Configuration</button>
+                        </div>
+                    </div>
+                        
+                        <div style="margin-top: 15px; font-size: 0.8em; color: #7f8c8d; border-left: 3px solid #3498db; padding-left: 10px;">
+                            <strong>Tip:</strong> For Gmail/Outlook, use an <strong>App Password</strong> instead of your regular password for better security.
+                        </div>
+                        
+                        <!-- Real-time Diagnostic Feedback -->
+                        <div id="diagnostic-feedback" style="margin-top: 15px; padding: 15px; border-radius: 8px; font-size: 0.9em; display: none;">
+                            <div id="diagnostic-status-msg" style="font-weight: bold; margin-bottom: 5px;"></div>
+                            <div id="diagnostic-workarounds" style="color: #666; line-height: 1.4; margin-bottom: 10px;"></div>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="text" id="manualBackendUrl" placeholder="http://127.0.0.1:3000" style="flex: 1; padding: 5px; font-size: 0.85em; border: 1px solid #ccc; border-radius: 4px;">
+                                <button onclick="emailClient.setManualBackend()" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.85em;">Set Backend</button>
+                            </div>
+                        </div>
+
+                        <!-- NEW: Global Progress Bar for Emails -->
+                        <div id="email-progress-container" style="margin-top: 15px; padding: 10px; background: #fff; border: 1px solid #eee; border-radius: 6px; display: none;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.85em;">
+                                <span id="email-progress-label" style="font-weight: 600; color: #2c3e50;">Sending Emails...</span>
+                                <span id="email-progress-count" style="color: #3498db;">0 / 0</span>
+                            </div>
+                            <div style="width: 100%; height: 8px; background: #ecf0f1; border-radius: 4px; overflow: hidden;">
+                                <div id="email-progress-bar" style="width: 0%; height: 100%; background: #3498db; transition: width 0.3s ease;"></div>
+                            </div>
+                            <div id="email-progress-status" style="margin-top: 5px; font-size: 0.75em; color: #7f8c8d; font-style: italic;"></div>
+                        </div>
+
+                        <!-- NEW: Send Test Email Section -->
+                        <div id="test-email-section" style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+                            <h5 style="margin: 0 0 15px 0; color: #2c3e50; display: flex; align-items: center; gap: 8px;">
+                                <span>🚀 Send Test Email</span>
+                                <small style="font-weight: normal; color: #888;">(Verify configuration with 5MB attachments)</small>
+                            </h5>
+                            <div class="input-group" style="margin-bottom: 15px;">
+                                <label for="testToEmail">Recipients <small style="color:#888;">(comma-separate for bulk)</small></label>
+                                <textarea id="testToEmail" style="width: 100%; height: 40px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;" placeholder="user1@gmail.com, user2@outlook.com"></textarea>
+                            </div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                                <div class="input-group">
+                                    <label for="testSubject">Subject</label>
+                                    <input type="text" id="testSubject" value="Urban-ERP SMTP Configuration Test" style="height: 35px;">
+                                </div>
+                                <div class="input-group">
+                                       <label for="testScheduleTime">Schedule Send <small>(optional)</small></label>
+                                    <input type="datetime-local" id="testScheduleTime" style="height: 35px;">
+                                </div>
+                            </div>
+                            
+                            <div class="input-group" style="margin-bottom: 15px;">
+                                <label for="testMessage">Test Message</label>
+                                <textarea id="testMessage" style="width: 100%; height: 60px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">This is a test email from the Urban-ERP system to verify the current SMTP configuration.</textarea>
+                            </div>
+
+                            <div id="testAttachmentArea" style="border: 2px dashed #3498db; background: #ebf8ff; padding: 15px; border-radius: 6px; text-align: center; cursor: pointer; margin-bottom: 15px; transition: background 0.3s;">
+                                <div style="color: #2b6cb0; font-weight: bold;">📎 Click or Drag files here to attach</div>
+                                <div style="font-size: 0.8em; color: #4a5568;">Max 5MB per file</div>
+                            </div>
+                            <input type="file" id="testFileInput" multiple style="display: none;">
+                            <div id="testFileList" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;"></div>
+
+                            <button id="send-test-email-btn" class="primary-button" style="width: 100%; background: #2ecc71; border-color: #27ae60;">Send Test Email Now</button>
+                        </div>
+
+                        <!-- Outgoing Notifications Queue Section -->
+                        <div id="outgoing-notifications-section" style="margin-top: 30px; border-top: 2px solid #e17055; padding-top: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h5 style="margin: 0; color: #2c3e50; display: flex; align-items: center; gap: 8px;">
+                                    <span>📤 Outgoing Notifications Queue</span>
+                                    <small style="font-weight: normal; color: #888;">(Staged for sending)</small>
+                                </h5>
+                                <div style="display: flex; gap: 10px;">
+                                    <button id="clear-outgoing-btn" class="secondary-button small-button">Clear Queue</button>
+                                    <button id="send-all-outgoing-btn" class="primary-button" style="background: #28a745; border-color: #218838; font-weight: bold;">🚀 Send All Pending</button>
+                                </div>
+                            </div>
+                            
+                            <div id="outgoing-queue-container" style="background: #ffffff; border: 1px solid #ddd; border-radius: 8px; min-height: 100px; max-height: 400px; overflow-y: auto;">
+                                <div id="empty-queue-msg" style="padding: 40px; text-align: center; color: #999;">
+                                    <div style="font-size: 2em; margin-bottom: 10px;">📭</div>
+                                    <p>No outgoing notifications staged.</p>
+                                    <small>Trigger notifications from Forms or Letter Management to see them here.</small>
+                                </div>
+                                <div id="outgoing-list" style="display: none;">
+                                    <!-- Outlook-style items will be injected here -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        
+                      <!-- WhatsApp Messaging Section (Interactive Widget) -->
+                        <div id="whatsapp-section" style="margin-top: 30px; border-top: 1px solid #ddd; padding-top: 20px;">
+                            <h4 style="margin: 0 0 15px 0; color: #2c3e50; display: flex; align-items: center; justify-content: space-between;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <svg viewBox="0 0 24 24" width="24" height="24" fill="#25D366"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.666.598 1.216.774 1.396.862.18.088.285.074.390-.044.106-.118.461-.531.584-.714.123-.183.246-.153.404-.094.159.058 1.006.474 1.179.561.173.086.289.129.332.202.043.073.043.423-.101.827z"/></svg>
+                                    WhatsApp Integration (Demo Widget)
+                                </div>
+                                <span id="wa-status-badge" style="font-size: 11px; padding: 4px 10px; border-radius: 12px; background: #e6f4ea; color: #1e8e3e; font-weight: 500;">Live Connection</span>
+                            </h4>
+
+                            <!-- App UI Frame -->
+                            <div style="border: 10px solid #f1f3f4; border-radius: 20px; overflow: hidden; max-width: 450px; background: #e5ddd5; position: relative;">
+                                <!-- Header -->
+                                <div style="background: #008069; color: white; padding: 12px 15px; display: flex; align-items: center; gap: 10px;">
+                                    <div style="width: 35px; height: 35px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #008069; font-weight: bold;">
+                                        ERP
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 1.1em;">Urban Axis ERP Bot</div>
+                                        <div style="font-size: 0.8em; opacity: 0.8;">Online</div>
+                                    </div>
+                                </div>
+
+                                <!-- Chat History -->
+                                <div id="wa-chat-history" style="height: 300px; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+                                    <div style="align-self: flex-start; background: white; padding: 8px 12px; border-radius: 8px; max-width: 80%; font-size: 0.9em; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                        Welcome to the ERP WhatsApp Integration! You can trigger actions directly from here.
+                                    </div>
+                                </div>
+
+                                <!-- Quick Replies -->
+                                <div style="padding: 10px 15px; display: flex; gap: 8px; overflow-x: auto; background: rgba(255,255,255,0.8); border-top: 1px solid rgba(0,0,0,0.05); scrollbar-width: none;">
+                                    <button class="wa-quick-reply-btn" data-text="Request RFI Status" style="background: #fff; border: 1px solid #128c7e; color: #128c7e; border-radius: 15px; padding: 4px 12px; font-size: 0.8em; cursor: pointer; white-space: nowrap;">Request RFI Status</button>
+                                    <button class="wa-quick-reply-btn" data-text="Approve Pending MOS" style="background: #fff; border: 1px solid #128c7e; color: #128c7e; border-radius: 15px; padding: 4px 12px; font-size: 0.8em; cursor: pointer; white-space: nowrap;">Approve Pending MOS</button>
+                                    <button class="wa-quick-reply-btn" data-text="Daily Site Update" style="background: #fff; border: 1px solid #128c7e; color: #128c7e; border-radius: 15px; padding: 4px 12px; font-size: 0.8em; cursor: pointer; white-space: nowrap;">Daily Site Update</button>
+                                </div>
+
+                                <!-- Input Area -->
+                                <div style="background: #f0f0f0; padding: 10px; display: flex; gap: 10px; align-items: center;">
+                                    <input type="text" id="wa-message-input" placeholder="Type a message or command..." style="flex: 1; border: none; padding: 10px 15px; border-radius: 20px; outline: none;">
+                                    <button id="wa-send-demo-btn" style="background: #00a884; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+<div class="document-category" style="border-left: 4px solid #0078d4; margin-top: 20px;">
+    <h4 style="display: flex; align-items: center; gap: 8px;">
+        OneDrive Integration Settings
+        <span style="font-size: 0.8em; margin-left: auto; color: #555;">Connection Status Dot:</span>
+        <span id="status-dot-od" style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #f44336;" title="Disconnected"></span>
+    </h4>
+    <p>Configure Microsoft Graph API to sync project data and create folder hierarchies.</p>
+    <div class="info-module-grid">
+        <div class="input-group">
+            <label>OneDrive Client ID</label>
+            <input type="text" id="od-client-id" placeholder="Azure App Client ID">
+        </div>
+        <div class="input-group">
+            <label>Tenant ID</label>
+            <input type="text" id="od-tenant-id" placeholder="common or organizations">
+        </div>
+        <div class="input-group">
+            <label>Root Folder ID</label>
+            <input type="text" id="od-root-folder-id" placeholder="Optional: Target Parent Folder ID">
+        </div>
+    </div>
+    <div style="margin-top: 15px; display: flex; gap: 10px;">
+        <button id="connect-onedrive-btn" class="primary-button" style="background:#0078d4;">Connect OneDrive</button>
+        <button id="init-od-structure-btn" class="secondary-button">Initialize Folder Structure</button>
+        <button id="save-od-settings-btn" class="secondary-button">Save Settings</button>
+    </div>
+    <div id="od-status-msg" style="margin-top: 10px; font-size: 0.85em; color: #666;"></div>
+</div>
+                    <!-- NEW: Report Header Configuration -->
+                    <div id="report-header-config-section" style="background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin-bottom: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                        <h4 style="margin-top: 0; color: #2c3e50; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                            <span>🏢 Report Header Configuration</span>
+                            <div style="display: flex; gap: 10px;">
+                                <button id="header-autofill-btn" class="secondary-button small-button" style="background: #ebf8ff; color: #2b6cb0; border-color: #bee3f8;">Auto-fill from Project</button>
+                                <button id="save-header-config-btn" class="primary-button small-button">Save Header</button>
+                            </div>
+                        </h4>
+                        <p style="font-size: 0.85em; color: #666; margin-bottom: 20px;">Configure the professional branding for site reports. These details will appear at the top of generated PDFs.</p>
+                        
+                        <div style="background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 20px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 15px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.9em; color: #475569;">
+                                <input type="checkbox" id="header-use-perspective" checked> Use Perspective Branding
+                            </label>
+                            <span style="color: #cbd5e0;">|</span>
+                            <label class="radio-container" style="font-size: 0.85em;"><input type="radio" name="header-perspective" value="1" checked> Perspective 1 (Main)</label>
+                            <label class="radio-container" style="font-size: 0.85em;"><input type="radio" name="header-perspective" value="2"> Perspective 2 (Alternative)</label>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                            <!-- Client Column -->
+                            <div style="border: 1px solid #edf2f7; padding: 15px; border-radius: 8px; background: #fff;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                    <h5 style="margin: 0; color: #2d3748;">👤 Client Details</h5>
+                                    <input type="checkbox" id="header-include-client" checked title="Include in Header">
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <label style="font-size: 11px; font-weight: 600; color: #718096; display: block; margin-bottom: 4px;">Logo</label>
+                                    <input type="file" id="header-client-logo-input" accept="image/*" style="font-size: 11px; width: 100%;">
+                                    <div style="height: 60px; border: 1px dashed #cbd5e0; margin-top: 5px; border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f7fafc;">
+                                        <img id="header-client-logo-preview" style="max-height: 100%; max-width: 100%;" src="">
+                                    </div>
+                                </div>
+                                <input type="text" id="header-client-name" placeholder="Client Name" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-client-addr" placeholder="Address / Location" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-client-contact" placeholder="Contact Person / Ref" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-client-phone" placeholder="Phone / Email" style="width: 100%; font-size: 12px; padding: 6px;">
+                            </div>
+
+                            <!-- Consultant Column -->
+                            <div style="border: 1px solid #edf2f7; padding: 15px; border-radius: 8px; background: #fff;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                    <h5 style="margin: 0; color: #2d3748;">🏗️ Consultant</h5>
+                                    <input type="checkbox" id="header-include-consultant" checked title="Include in Header">
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <label style="font-size: 11px; font-weight: 600; color: #718096; display: block; margin-bottom: 4px;">Logo</label>
+                                    <input type="file" id="header-consultant-logo-input" accept="image/*" style="font-size: 11px; width: 100%;">
+                                    <div style="height: 60px; border: 1px dashed #cbd5e0; margin-top: 5px; border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f7fafc;">
+                                        <img id="header-consultant-logo-preview" style="max-height: 100%; max-width: 100%;" src="">
+                                    </div>
+                                </div>
+                                <input type="text" id="header-consultant-name" placeholder="Consultant Name" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-consultant-addr" placeholder="Address / Location" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-consultant-contact" placeholder="Contact Person / Ref" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-consultant-phone" placeholder="Phone / Email" style="width: 100%; font-size: 12px; padding: 6px;">
+                            </div>
+
+                            <!-- Contractor Column -->
+                            <div style="border: 1px solid #edf2f7; padding: 15px; border-radius: 8px; background: #fff;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                    <h5 style="margin: 0; color: #2d3748;">👷 Contractor</h5>
+                                    <input type="checkbox" id="header-include-contractor" checked title="Include in Header">
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <label style="font-size: 11px; font-weight: 600; color: #718096; display: block; margin-bottom: 4px;">Logo</label>
+                                    <input type="file" id="header-contractor-logo-input" accept="image/*" style="font-size: 11px; width: 100%;">
+                                    <div style="height: 60px; border: 1px dashed #cbd5e0; margin-top: 5px; border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f7fafc;">
+                                        <img id="header-contractor-logo-preview" style="max-height: 100%; max-width: 100%;" src="">
+                                    </div>
+                                </div>
+                                <input type="text" id="header-contractor-name" placeholder="Contractor Name" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-contractor-addr" placeholder="Address / Location" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-contractor-contact" placeholder="Contact Person / Ref" style="width: 100%; font-size: 12px; margin-bottom: 8px; padding: 6px;">
+                                <input type="text" id="header-contractor-phone" placeholder="Phone / Email" style="width: 100%; font-size: 12px; padding: 6px;">
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 20px; font-size: 0.8em; color: #718096; border-left: 3px solid #cbd5e0; padding-left: 10px;">
+                            <strong>Note:</strong> Persisted settings are project-specific. Changes are saved locally on this machine.
+                        </div>
+                    </div>
+
+
                     <h4>Resource Calculator</h4>
                     <div class="input-group" style="width: 200px;"><label>Average Man-Day Rate (AED)</label><input
                             type="number" id="resource-day-rate" value="150" style="text-align: right;"></div>
@@ -2052,6 +2736,10 @@
                         <input type="text" id="noc-authority" placeholder="Approving Authority (e.g., RTA)">
                         <input type="file" id="noc-file-upload">
                         <button id="add-noc-btn" class="primary-button">Add NOC</button>
+                        <div style="grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; background: #fffde7; padding: 10px; border-radius: 6px; border: 1px solid #ffe082;">
+                            <input type="checkbox" id="noc-send-email" style="width: auto;">
+                            <label for="noc-send-email" style="margin-bottom: 0; font-size: 0.9em;">Send Email Notification on Add</label>
+                        </div>
                     </div>
                     <div id="noc-log-list"></div>
                 </div>
@@ -2217,6 +2905,7 @@
                     <div class="tab-controls">
                         <h3>CBS <-> WBS Integration (UniFormat)</h3>
                         <div style="display: flex; gap: 10px;">
+                            <button id="tokenise-matching-btn" class="primary-button" style="background-color: #f59e0b; border-color: #f59e0b;">Tokenise Matching</button>
                             <button id="save-cbs-wbs-btn" class="primary-button">Save Links</button>
                             <button id="print-cbs-wbs-btn" class="secondary-button">Generate Report</button>
                         </div>
@@ -2239,61 +2928,49 @@
 
                 <div id="bim-designer-tab" class="tab-content">
                     <h4>BIM Model Designer</h4>
-                    <p>Paste the content of a `generateStructure()` function below. This code will be saved per-project.
-                    </p>
-                    <textarea id="bim-code-area" spellcheck="false"></textarea>
-                    <button id="load-default-bim-btn" class="secondary-button" style="margin-top:10px;">Load
-                        Default</button>
+                    <p>Paste the content of a `generateStructure()` function below. This code will be saved per-project.</p>
+                    <div style="display: flex; border: 1px solid #333; background: #000; border-radius: 4px; overflow: hidden; font-family: monospace; position: relative;">
+                        <textarea id="bim-code-lines" disabled style="background: #111; color: #888; border: none; padding: 10px 5px; width: 40px; text-align: right; resize: none; overflow: hidden; font-family: monospace; font-size: 14px; line-height: 1.5; outline: none;" spellcheck="false">1</textarea>
+                        <div style="position: relative; width: 100%; min-height: 300px; background: #000; overflow: hidden;">
+                            <pre id="bim-code-highlight" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; padding: 10px; margin: 0; font-family: monospace; font-size: 14px; line-height: 1.5; white-space: pre; overflow-wrap: normal; overflow-x: auto; color: #ccc; pointer-events: none; box-sizing: border-box;"></pre>
+                            <textarea id="bim-code-area" spellcheck="false" style="position: absolute; top: 0; left: 0; background: transparent; color: transparent; caret-color: #0f0; border: none; padding: 10px; width: 100%; height: 100%; resize: vertical; min-height: 300px; font-family: monospace; font-size: 14px; line-height: 1.5; outline: none; white-space: pre; overflow-wrap: normal; overflow-x: auto; box-sizing: border-box; z-index: 1; margin: 0;"></textarea>
+                        </div>
+                    </div>
+                    <div id="bim-code-error" style="color: #ff4d4d; font-size: 0.9em; margin-top: 5px; min-height: 20px;"></div>
+                    <button id="load-default-bim-btn" class="secondary-button" style="margin-top:10px;">Load Default</button>
                     <button id="save-bim-code-btn" class="primary-button" style="margin-top:10px;">Save & Apply</button>
                 </div>
                 <div id="forms-tab" class="tab-content">
-                    <h4>Available Forms</h4>
-                    <div class="form-buttons-container">
-                        <button class="form-btn" data-form="pqs">Prequalification Submittal</button>
-                        <button class="form-btn" data-form="shop_drawing_submittal">Shop Drawing Submittal</button>
-                        <button class="form-btn" data-form="document_submittal">Document Submittal (DS)</button>
-                        <button class="form-btn" data-form="material_submittal">Material Submittal (MS)</button>
-                        <button class="form-btn" data-form="rfi">Request For Information (RFI)</button>
-                        <button class="form-btn" data-form="cvi">Confirmation of Verbal Instruction</button>
-                        <button class="form-btn" data-form="site_instruction">Site Instruction (SI)</button>
-                        <button class="form-btn" data-form="ir_civil">IR - Civil/Structural</button>
-                        <button class="form-btn" data-form="ir_arch">IR - Architectural</button>
-                        <button class="form-btn" data-form="ir_fire">IR - Fire Protection</button>
-                        <button class="form-btn" data-form="ir_electrical">IR - Electrical</button>
-                        <button class="form-btn" data-form="ir_plumbing">IR - Plumbing</button>
-                        <button class="form-btn" data-form="ir_hvac">IR - HVAC</button>
-                        <button class="form-btn" data-form="ir_external">IR - External Works</button>
-                        <button class="form-btn" data-form="mir">Material Inspection Request (MIR)</button>
-                        <button class="form-btn" data-form="mit">Material Inspection Transmittal</button>
-                        <button class="form-btn" data-form="csor">Construction Site Observation</button>
-                        <button class="form-btn" data-form="concrete_casting_report">Concrete Casting Report</button>
-                        <button class="form-btn" data-form="weekly_progress_report">Weekly Progress Report</button>
-                        <button class="form-btn" data-form="weekly_progress_plan">Weekly Progress Plan</button>
-                        <button class="form-btn" data-form="mom">Minutes of Meeting</button>
-                        <button class="form-btn" data-form="mom_attendees">Meeting Attendees</button>
-                        <button class="form-btn" data-form="non_conformance_notice">Non-Conformance Notice
-                            (NCN)</button>
-                        <button class="form-btn" data-form="ncn_log">NCN Log</button>
-                        <button class="form-btn" data-form="nominated_subcontractor_log">Nominated Subcontractor
-                            Log</button>
-                        <button class="form-btn" data-form="variation_order_request">Variation Order Request</button>
-                        <button class="form-btn" data-form="variation_order_register">Variation Order Register</button>
-                        <button class="form-btn" data-form="snag_list">Snag List</button>
-                        <button class="form-btn" data-form="prehandover_landscaping">Pre-Handover: Landscaping</button>
-                        <button class="form-btn" data-form="prehandover_envelope">Pre-Handover: Envelope</button>
-                        <button class="form-btn" data-form="prehandover_fitout">Pre-Handover: Fit Out</button>
-                        <button class="form-btn" data-form="ehs_office_checklist">EHS Office Checklist</button>
-                        <button class="form-btn" data-form="emergency_drill_record">Emergency Drill Record</button>
-                        <button class="form-btn" data-form="incident_notification">Incident Notification</button>
-                        <button class="form-btn" data-form="incident_investigation_report">Incident
-                            Investigation</button>
-                        <button class="form-btn" data-form="safety_improvement_report">Safety Improvement
-                            Report</button>
-                        <button class="form-btn" data-form="monthly_hse_report">Monthly HSE Report</button>
-                        <button class="form-btn" data-form="svr">Safety Violation Report (SVR)</button>
-                        <button class="form-btn" data-form="site_safety_tour">Site Safety Tour</button>
-                        <button class="form-btn" data-form="contractor_project_commencement_deliverables">Commencement
-                            Deliverables</button>
+                    <h4>Available</h4>
+                    <div class="site-tabs">
+                        <button class="site-tab-btn active" data-tab="active-jobs">Active Assigned Projects</button>
+                        <button class="site-tab-btn" data-tab="upcoming-deadlines">Upcoming Deadlines</button>
+                        <button class="site-tab-btn" data-tab="assigned-tasks">My Assigned Tasks</button>
+                        <button class="site-tab-btn" data-tab="global-analysis" style="color: #4363d8; font-weight: bold;">[NEW] Global BOQ Analysis 🧠</button>
+                    </div>
+                    <div class="form-selection-section" style="margin-bottom: 20px;">
+                        <h5>Available ERP Forms</h5>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <input type="text" id="form-selection-search" placeholder="Search forms (e.g. IR, SVR, MoM)..." style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div id="form-buttons-container" class="form-buttons-container mini-grid-gallery" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; max-height: 300px; overflow-y: auto; padding: 10px; background: #f9f9f9; border: 1px solid #eee; border-radius: 8px;">
+                            <!-- Forms will be dynamically listed here -->
+                        </div>
+                        <div style="margin-top: 10px; background: #fffde7; padding: 10px; border-radius: 5px; border: 1px solid #ffe082;">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9em; cursor: pointer;">
+                                <input type="checkbox" id="form-send-email-cb"> Send Email Notification to Stakeholders on Save
+                            </label>
+                        </div>
+                    </div>
+                    <hr>
+                    <div id="form-management-section" style="margin-top: 20px;">
+                        <h5>Centralized Form Management List</h5>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <input type="text" id="form-log-search" placeholder="Search saved forms..." style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        </div>
+                        <div id="form-log-container" class="mini-scroll-list" style="max-height: 400px; overflow-y: auto; background: #fff; border: 1px solid #eee; padding: 10px; border-radius: 8px;">
+                            <p style="color: #999; text-align: center;">No forms logged for this project yet.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -2351,9 +3028,17 @@
                             </div>
                         </div>
 
-                        <div class="input-group">
-                            <label id="recipient-label">To (Emails, comma separated)</label>
-                            <input type="text" id="letter-to" placeholder="client@example.com, pm@example.com">
+                        <div class="input-group" style="display: flex; gap: 10px; align-items: flex-end;">
+                            <div style="flex: 1;">
+                                <label id="recipient-label">To (Emails, comma separated)</label>
+                                <input type="text" id="letter-to" placeholder="client@example.com, pm@example.com">
+                            </div>
+                            <div style="width: 200px;">
+                                <label>Selection Group</label>
+                                <select id="letter-group-select" class="toolbar-select" style="width: 100%;">
+                                    <option value="">-- Select Group --</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="input-group" id="subject-group">
                             <label>Subject</label>
@@ -2367,7 +3052,7 @@
                                 
                                 <div class="asset-selection-blocks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-top: 15px; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #eee;">
                                     <div class="asset-group">
-                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">📋 RFI, Materials & BOQ</h6>
+                                        <h6 style="margin:5px 0; color:#444; border-bottom:1px solid #eee;">;">📋 RFI, Materials & BOQ</h6>
                                         <div id="rfi-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
                                         <div id="materials-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
                                         <div id="boq-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
@@ -2401,6 +3086,14 @@
                                         <div id="photos-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto; margin-bottom:5px;"></div>
                                         <div id="docs-selector-list" class="mini-scroll-list" style="max-height: 100px; overflow-y: auto;"></div>
                                     </div>
+                                    <div class="asset-group" style="grid-column: span 1; background: #fdf6e3; padding: 8px; border-radius: 4px;">
+                                        <h6 style="margin:5px 0; color:#b58900; border-bottom:1px solid #eee;">📸 Status Photos Gallery</h6>
+                                        <p style="font-size: 10px; color: #888; margin-bottom: 5px;">Linked to site activities/status.</p>
+                                        <div id="letter-status-photo-gallery" class="mini-grid-gallery" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-height: 150px; overflow-y: auto;">
+                                            <!-- Demand loading status photos here -->
+                                        </div>
+                                        <button id="load-status-photos-btn" class="secondary-button small-button" style="width: 100%; margin-top: 5px; font-size: 10px;">Load Status Photos</button>
+                                    </div>
                                 </div>
                             </details>
                         </div>
@@ -2408,28 +3101,135 @@
                         <div class="input-group">
                             <label>Message Body</label>
                             <div class="formatting-toolbar" style="background:#eee; padding:5px; border-radius:5px 5px 0 0; border:1px solid #ddd; border-bottom:none; display:flex; gap:5px;">
-                                <button type="button" class="tool-btn small-button" onclick="formatDoc('bold')" title="Bold"><strong>B</strong></button>
-                                <button type="button" class="tool-btn small-button" onclick="formatDoc('italic')" title="Italic"><em>I</em></button>
-                                <button type="button" class="tool-btn small-button" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
-                                <button type="button" class="tool-btn small-button" onclick="formatDoc('insertUnorderedList')" title="Bullet List">• List</button>
-                                <button type="button" class="tool-btn small-button" onclick="formatDoc('insertOrderedList')" title="Numbered List">1. List</button>
+                                <button type="button" class="toolbar-btn" onclick="formatDoc('bold')" title="Bold"><strong>B</strong></button>
+                                <button type="button" class="toolbar-btn" onclick="formatDoc('italic')" title="Italic"><em>I</em></button>
+                                <button type="button" class="toolbar-btn" onclick="formatDoc('underline')" title="Underline"><u>U</u></button>
+                                <button type="button" class="toolbar-btn" onclick="formatDoc('insertUnorderedList')" title="Bullet List">• List</button>
+                                <button type="button" class="toolbar-btn" onclick="formatDoc('insertOrderedList')" title="Numbered List">1. List</button>
                             </div>
                             <div id="letter-body-editable" contenteditable="true" style="min-height: 200px; background:#fff; border:1px solid #ddd; padding:10px; border-radius:0 0 5px 5px; overflow-y:auto;"></div>
                             <textarea id="letter-body" style="display:none;"></textarea>
                         </div>
                         
-                        <div class="form-buttons-container">
+                        <!-- Email Signature Section -->
+                        <div>
+                        <div class="input-group" style="margin-top: 15px; background: #f0f4ff; padding: 15px; border-radius: 8px; border: 1px solid #b8c9e8;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" id="signature-toggle-header">
+                                <label style="font-weight: bold; color: #2c3e50; display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+                                    <span>✍️</span> Email Signature
+                                </label>
+                                <span id="signature-toggle-icon" style="font-size: 14px; color: #666;">▼</span>
+                            </div>
+                            <div id="signature-editor-body" style="display: none; margin-top: 12px;">
+                                <div style="display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-bottom: 12px;">
+                                    <!-- Logo Upload -->
+                                    <div style="text-align: center;">
+                                        <div id="sig-logo-preview" style="width: 100px; height: 60px; border: 2px dashed #ccc; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; cursor: pointer;" title="Click to upload logo">
+                                            <span style="color: #aaa; font-size: 11px;">Upload Logo</span>
+                                        </div>
+                                        <input type="file" id="sig-logo-input" accept="image/*" style="display: none;">
+                                    </div>
+                                    <!-- Name Fields -->
+                                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                                        <input type="text" id="sig-company-name" placeholder="Company Name" style="padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; font-weight: bold;">
+                                        <div style="display: flex; gap: 8px;">
+                                            <input type="text" id="sig-person-name" placeholder="Signatory Name" style="flex:1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px;">
+                                            <input type="text" id="sig-person-title" placeholder="Title / Designation" style="flex:1; padding: 6px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px;">
+                                        </div>
+                                    </div>
+                                </div>
+                                <label style="font-size: 12px; color: #555; margin-bottom: 4px; display: block;">Custom Sign-off (Rich Text):</label>
+                                <div id="sig-custom-block" contenteditable="true" style="min-height: 60px; background: #fff; border: 1px solid #ccc; padding: 8px; border-radius: 4px; font-size: 12px; line-height: 1.5;"></div>
+                                <div style="display: flex; gap: 8px; margin-top: 10px;">
+                                    <button type="button" class="primary-button small-button" id="save-signature-btn" style="background: #28a745; font-size: 12px;">💾 Save Signature</button>
+                                    <button type="button" class="secondary-button small-button" id="clear-signature-btn" style="font-size: 12px;">🗑️ Clear</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group" style="margin-top: 15px; background: #fffde7; padding: 15px; border-radius: 8px; border: 1px solid #ffe082;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="const b=document.getElementById('attach-section-body'),i=document.getElementById('attach-toggle-icon');if(b.style.display==='none'){b.style.display='block';i.textContent='▲';}else{b.style.display='none';i.textContent='▼';}">
+                                <label style="font-weight: bold; color: #856404; display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0;">
+                                    <span>📎</span> Email Attachments (Files)
+                                </label>
+                                <span id="attach-toggle-icon" style="font-size: 14px; color: #666;">▼</span>
+                            </div>
+                            <div id="attach-section-body" style="display: none; margin-top: 10px;">
+                                <p class="small-text" style="color: #666; margin-bottom: 10px;">Select files to attach directly to this email. You can upload new files or select from project assets above.</p>
+                                
+                                <div id="letter-attachments-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                                    <!-- Attachment chips will appear here -->
+                                    <span style="color: #999; font-size: 0.85em; font-style: italic;">No files attached yet...</span>
+                                </div>
+                                
+                                <div style="display: flex; gap: 10px;">
+                                    <input type="file" id="letter-file-upload" multiple style="display: none;">
+                                    <button type="button" class="secondary-button small-button" id="letter-add-attachment-btn">+ Add / Upload File</button>
+                                    <button type="button" class="secondary-button small-button" id="letter-project-docs-btn">📁 Project Docs</button>
+                                    <button type="button" class="secondary-button small-button" id="letter-clear-attachments-btn" class="danger-button">Clear All</button>
+                                </div>
+                            </div>
+                        </div>
+</div>
+                        
+                        
+                        
+                        
+                        
+                        
+                        <div>
+                        <div id="letter-smtp-status" style="margin-bottom: 15px; display: flex; align-items: center; gap: 8px; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; width: fit-content;">
+                            <span id="smtp-status-dot" style="width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; display: inline-block; box-shadow: 0 0 0 2px #f1f5f9;"></span>
+                            <span id="smtp-status-text" style="font-size: 0.85em; font-weight: 600; color: #64748b;">SMTP Backend: Checking...</span>
+                        </div>
+                        </div>
+                        
+                        <div class="form-buttons-container" style="display: flex; flex-wrap: wrap; gap: 10px;">
                             <button id="send-communication-btn" class="primary-button" style="display:none;">Send Communication</button>
-                            <button id="share-outlook-btn" class="primary-button">Draft in Outlook</button>
-                            <button id="share-wa-btn" class="primary-button" style="display:none; background-color: #25D366; color: white;">Draft in WhatsApp</button>
+                            <button id="letter-send-smtp-btn" class="primary-button" style="background: linear-gradient(135deg, #059669, #10b981); display: flex; align-items: center; gap: 6px;">
+                                <span>📧 Send Email Now</span>
+                            </button>
+                            <button id="letter-schedule-smtp-btn" class="secondary-button" style="display: flex; align-items: center; gap: 6px; border-color: #10b981; color: #059669;">
+                                <span>🕒 Schedule Send</span>
+                            </button>
+                            
+                            <button id="share-outlook-btn" class="secondary-button" style="display: flex; align-items: center; gap: 6px;">
+                                <span>Outlook</span>
+                            </button>
+                            <button id="share-wa-btn" class="primary-button" style="display:none; background-color: #25D366; color: white;">WhatsApp</button>
                             <button id="share-email-btn" class="primary-button" style="display:none;">Draft in Email</button>
                             
                             <button id="download-letter-pdf-btn" class="secondary-button" data-tab="letter-management">Generate PDF</button>
                             <button id="cancel-letter-btn" class="secondary-button">Cancel</button>
                         </div>
+
                     </div>
                     <div id="letter-log-container">
                         <h5>Communication Log</h5>
+                        <!-- Search & Filter Bar -->
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                            <div style="flex: 2; min-width: 180px;">
+                                <input type="text" id="letter-search-input" placeholder="🔍 Search subject, recipient..." style="width: 100%; height: 32px; padding: 0 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; box-sizing: border-box;">
+                            </div>
+                            <select id="letter-method-filter" style="height: 32px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; padding: 0 8px;">
+                                <option value="">All Methods</option>
+                                <option value="email">Email</option>
+                                <option value="outlook">Outlook</option>
+                                <option value="whatsapp">WhatsApp</option>
+                                <option value="print">Print</option>
+                            </select>
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <label style="font-size: 11px; color: #666;">From:</label>
+                                <input type="date" id="letter-date-from" style="height: 32px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; padding: 0 4px;">
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <label style="font-size: 11px; color: #666;">To:</label>
+                                <input type="date" id="letter-date-to" style="height: 32px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; padding: 0 4px;">
+                            </div>
+                            <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer;">
+                                <input type="checkbox" id="letter-show-archived" style="width: auto;"> Show Archived
+                            </label>
+                        </div>
                         <table class="mom-table">
                             <thead>
                                 <tr>
@@ -2445,6 +3245,42 @@
                     </div>
 
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Task Editor Panel -->
+    <div id="floating-task-editor" class="floating-panel">
+        <div class="panel-header" id="floating-panel-header">
+            <span>⣿ Task Sequence & Edit Manager</span>
+            <button id="close-task-editor-btn" class="close-btn">×</button>
+        </div>
+        <div class="panel-body" style="overflow-y:auto; max-height:60vh; padding:10px; position:relative;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; position:sticky; top:0; background:#fff; z-index:10; padding-bottom:5px; border-bottom:1px solid #eee;">
+                <p style="font-size: 11px; color: #666; margin:0;">Drag rows via ⠿ handle. Attributes saved on "Save".</p>
+                <button class="primary-button small-button" onclick="ScheduleModule.saveTaskEdits()" style="font-size:10px; padding:2px 8px;">💾 Save All (Top)</button>
+            </div>
+            <table class="floating-task-table">
+                <thead>
+                    <tr>
+                        <th style="width: 30px;">#</th>
+                        <th style="width: 40px;">Seq</th>
+                        <th>Task Name</th>
+                        <th style="width: 80px;">Start</th>
+                        <th style="width: 80px;">End</th>
+                        <th style="width: 40px;">Dur</th>
+                        <th style="width: 70px;">UniFormat</th>
+                        <th style="width: 100px;">Cost (AED)</th>
+                    </tr>
+                </thead>
+                <tbody id="floating-task-body"></tbody>
+            </table>
+        </div>
+        <div class="panel-footer" style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="task-editor-status" style="font-size: 11px; color: #888;"></span>
+            <div>
+                <button class="secondary-button small-button" onclick="ScheduleModule.autoAssignUniFormat()" style="background:#e8f4fd; color:#1565c0; border-color:#2196f3; margin-right:10px;"> Auto-Assign UniFormat</button>
+                <button id="save-task-edits-btn" class="primary-button small-button" onclick="ScheduleModule.saveTaskEdits()">Save All Changes</button>
             </div>
         </div>
     </div>
@@ -2581,8 +3417,139 @@
                         placeholder="This section will be filled by the responding party."></textarea>
                 </div>
             </div>
-            <div class="modal-footer">
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="input-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 10px; background: #fffde7; padding: 10px; border-radius: 6px; border: 1px solid #ffe082;">
+                    <input type="checkbox" id="rfi-send-email" style="width: auto;">
+                    <label for="rfi-send-email" style="margin-bottom: 0; font-size: 0.9em;">Send Email Notification</label>
+                </div>
                 <button id="save-rfi-btn" class="primary-button">Save RFI</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="material-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="width: 90%; max-width: 900px;">
+            <span id="mat-modal-close-btn" class="modal-close-btn">×</span>
+            <h2 id="mat-modal-title">New Material Submittal</h2>
+            
+            <div id="mat-modal-banner" style="display: none; background: #ebf8ff; color: #2b6cb0; padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9em; font-weight: 600; align-items: center; gap: 8px; border: 1px solid #bee3f8;"></div>
+
+            <div class="modal-body" id="mat-modal-body" style="max-height: 520px; overflow-y: auto; padding-right: 10px;">
+                <style>
+                    .msf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                    .msf-full { grid-column: span 2; }
+                    .msf-section { border: 1px solid #ddd; padding: 14px; border-radius: 6px; margin-bottom: 12px; }
+                    .msf-section h4 { margin: 0 0 12px; font-size: 0.95em; color: #1a237e; border-bottom: 2px solid #c5cae9; padding-bottom: 6px; }
+                    .msf-row { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+                    .msf-row label { font-weight: 600; font-size: 0.88em; color: #555; text-align: right; }
+                    .msf-row input, .msf-row textarea, .msf-row select { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 0.9em; }
+                    .msf-row .auto-val { background: #f9fafb; font-weight: 600; color: #333; padding: 6px 0; }
+                    .msf-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+                    .msf-checks label { font-weight: 400; font-size: 0.88em; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+                </style>
+                <!-- PROJECT INFO + REFERENCE (side by side) -->
+                <div class="msf-grid">
+                    <div class="msf-section">
+                        <h4>Project Info</h4>
+                        <div class="msf-row"><label>Client/Owner:</label><span class="auto-val" id="msf-client"></span></div>
+                        <div class="msf-row"><label>Project:</label><span class="auto-val" id="msf-project"></span></div>
+                    </div>
+                    <div class="msf-section" style="background:#f5f3ff; border-color:#ddd6fe;">
+                        <h4 style="color:#5b21b6; border-color:#c4b5fd;">📍 Reference</h4>
+                        <div class="msf-row"><label>Plot:</label><input type="text" id="mat-form-ref-plot" placeholder="e.g. Plot 12-A"></div>
+                        <div class="msf-row"><label>Ref. No.:</label><input type="text" id="mat-form-ref-no" style="font-weight:bold; color:#5b21b6;"></div>
+                        <div class="msf-row"><label>Date:</label><input type="date" id="mat-form-ref-date"></div>
+                    </div>
+                </div>
+
+                <!-- SUBMITTAL DETAILS -->
+                <div class="msf-section">
+                    <h4>Submittal Details</h4>
+                    <div class="msf-row"><label>UniFormat Classification:</label>
+                        <select id="mat-form-category"></select>
+                    </div>
+                    <div class="msf-row"><label>Type of Submission:</label>
+                        <select id="mat-form-type">
+                            <option>Sample</option>
+                            <option>Mockup / Workmanship</option>
+                            <option>Technical Data / Catalog</option>
+                            <option>Compliance Statement</option>
+                        </select>
+                    </div>
+                    <div class="msf-row"><label>Originator of Submittal:</label><input type="text" id="mat-form-originator" placeholder="Contractor / Sub name"></div>
+                    <div class="msf-row"><label>Material Division/Section:</label><input type="text" id="mat-form-division" placeholder="e.g. Structural, MEP, Finishes"></div>
+                    <div class="msf-row"><label>Specs/BOQ/Drg. Ref.:</label><input type="text" id="mat-form-rfi" placeholder="e.g. BOQ-001, DWG-A-101"></div>
+                    <div class="msf-row"><label>Material Specified:</label><input type="text" id="mat-form-item" placeholder="Material as per specification"></div>
+                    <div class="msf-row"><label>Material Proposed:</label><input type="text" id="mat-form-proposed" placeholder="Material being submitted"></div>
+                    <div class="msf-row"><label>Manufacturer/Supplier:</label><input type="text" id="mat-form-vendor" placeholder="Supplier / Manufacturer name"></div>
+                    <div class="msf-row"><label>Vendor Contact:</label><input type="text" id="mat-form-contact" placeholder="Phone / Email"></div>
+                    <div class="msf-row"><label>Reason for Alternative:</label><textarea id="mat-form-reason" rows="2" placeholder="Why is an alternative proposed?"></textarea></div>
+                    <div class="msf-row"><label>Used Instead of / Replacement of:</label><textarea id="mat-form-replacement" rows="2"></textarea></div>
+                    <div class="msf-row"><label>Material Description:</label><textarea id="mat-form-details" rows="3" placeholder="Detailed description of the material"></textarea></div>
+                </div>
+
+                <!-- REQUIRED ENCLOSURES / STATUS -->
+                <div class="msf-section">
+                    <h4>Required Enclosures / Status</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-form-req-lab"> Lab Report Included/Required</label>
+                        <label><input type="checkbox" id="mat-form-req-trade"> Trade License Included</label>
+                        <label><input type="checkbox" id="mat-form-req-siteref"> Site Reference</label>
+                    </div>
+                </div>
+
+                <!-- LIST OF ENCLOSURES -->
+                <div class="msf-section">
+                    <h4>List of Enclosures</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-form-enc-vendor-lit"> Vendor's Technical Literature</label>
+                        <label><input type="checkbox" id="mat-form-enc-compliance"> Compliance Statement</label>
+                        <label><input type="checkbox" id="mat-form-enc-test"> Test Results</label>
+                        <label><input type="checkbox" id="mat-form-enc-specs"> Copy of Related Specs</label>
+                        <label><input type="checkbox" id="mat-form-enc-samples"> Samples</label>
+                        <label><input type="checkbox" id="mat-form-enc-prevprojects"> List of Previous Projects Done</label>
+                        <label><input type="checkbox" id="mat-form-enc-others"> Others:</label>
+                        <input type="text" id="mat-form-enc-others-text" placeholder="Specify..." style="flex:1; min-width:120px; padding:4px 8px; border:1px solid #ccc; border-radius:4px; font-size:0.88em;">
+                    </div>
+                </div>
+
+                <!-- FILE ATTACHMENTS -->
+                <div class="msf-section">
+                    <h4>Attachments</h4>
+                    <input type="file" id="mat-file-attach" multiple style="margin-bottom: 10px;">
+                    <ul id="mat-file-list" style="margin-top: 5px;"></ul>
+                </div>
+
+                <!-- APPROVALS -->
+                <div class="msf-section" style="background:#f0f8ff; border-color:#bce8f1;">
+                    <h4 style="color:#31708f; border-color:#90caf9;">Approvals Required By</h4>
+                    <div class="msf-checks" id="mat-form-approvers-group">
+                        <label><input type="checkbox" value="Client" class="mat-approver-cb"> Client</label>
+                        <label><input type="checkbox" value="Arch" class="mat-approver-cb" checked> Architect</label>
+                        <label><input type="checkbox" value="STR" class="mat-approver-cb"> Structural</label>
+                        <label><input type="checkbox" value="MEP" class="mat-approver-cb"> MEP</label>
+                        <label><input type="checkbox" value="Site Eng" class="mat-approver-cb" checked> Site Eng</label>
+                        <label><input type="checkbox" value="DM" class="mat-approver-cb"> DM / Authority</label>
+                    </div>
+                </div>
+
+                <!-- NOTIFICATIONS -->
+                <div id="mat-notifications-section" class="msf-section" style="background:#fffde7; border-color:#ffe082;">
+                    <h4 style="color:#ff9800; border-color:#ffe082;">Notifications</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-form-send-email"> Send Email Notification</label>
+                    </div>
+                </div>
+                
+                <!-- ENGINEER'S COMMENTS -->
+                <div class="msf-section">
+                    <h4>Engineer's Comments</h4>
+                    <textarea id="mat-form-engineer-comments" rows="3" style="width:100%; border-radius:4px; border:1px solid #ccc; padding:8px;" placeholder="Add review notes or comments..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; align-items: center; border-top: 1px solid #ddd; padding-top: 15px;">
+                <button id="mat-modal-save-btn" class="primary-button">Save Material</button>
             </div>
         </div>
     </div>
@@ -2592,9 +3559,15 @@
             <span id="form-modal-close-btn" class="modal-close-btn">×</span>
             <h2 id="form-modal-title">Form</h2>
             <div id="form-modal-body" class="modal-body"></div>
-            <div class="modal-footer">
-                <button id="print-form-btn" class="secondary-button">Print as PDF</button>
-                <button id="save-form-btn" class="primary-button">Save</button>
+            <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="background:#fffde7; padding: 10px; border-radius: 6px; border: 1px solid #ffe082; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="form-send-email-cb" style="width: auto;">
+                    <label for="form-send-email-cb" style="margin-bottom: 0; font-size: 0.9em;">Send Notification Email</label>
+                </div>
+                <div>
+                    <button id="print-form-btn" class="secondary-button">Print as PDF</button>
+                    <button id="save-form-btn" class="primary-button">Save</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2667,6 +3640,13 @@
             <span id="file-preview-close-btn" class="modal-close-btn">×</span>
             <h2 id="file-preview-title">File Preview</h2>
             <div class="preview-container">
+                <div id="assigned-tasks-tab" class="site-tab-content" style="display: none;">
+                    <div id="active-tasks-list">Loading tasks...</div>
+                </div>
+
+                <div id="global-analysis-tab" class="site-tab-content" style="display: none; height: calc(100vh - 250px);">
+                    <div id="global-analysis-container" style="height: 100%;"></div>
+                </div>
                 <div class="preview-main">
                     <img id="file-preview-image" src="" alt="Image Preview" style="display: none;">
                     <canvas id="annotation-canvas"></canvas>
@@ -2737,7 +3717,13 @@
                 <div class="input-group"><label>Photo of Resolution</label><input type="file" id="snag-photo-resolved"
                         accept="image/*"></div>
             </div>
-            <div class="modal-footer"><button id="save-snag-btn" class="primary-button">Save Snag</button></div>
+            <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="input-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 10px; background: #fffde7; padding: 10px; border-radius: 6px; border: 1px solid #ffe082;">
+                    <input type="checkbox" id="snag-send-email" style="width: auto;">
+                    <label for="snag-send-email" style="margin-bottom: 0; font-size: 0.9em;">Send Email Notification</label>
+                </div>
+                <button id="save-snag-btn" class="primary-button">Save Snag</button>
+            </div>
         </div>
     </div>
 
@@ -2827,14 +3813,17 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="js/logo_base64.js"></script>
-    <script src="https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/paid_base64.js"></script>
+    <script src="js/vendor/tesseract.min.js"></script>
+    <script src="js/vendor/chart.js"></script>
     <script type="module" src="js/constants.js"></script>
     <script src="js/vendor_data.js"></script>
     <script src="js/vendor_list.js"></script>
     <script src="js/quotes.js"></script>
+    <script src="js/xml_handler.js"></script>
     <script src="js/database.js"></script>
-    <script src="js/pdf_generator.js"></script>
+    <script type="module" src="js/drive/drive_manager.js"></script>
+    <script src="js/site_modules/pdf_generator_site.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="js/gantt_chart.js"></script>
     <script src="js/bim_viewer.js"></script>
@@ -2845,9 +3834,12 @@
     <script type="module" src="js/site_modules/contractor_info_module.js"></script>
     <script type="module" src="js/site_modules/handover_module.js"></script>
     <!-- PROJECT TAB MODULES -->
-    <script type="module" src="js/project_tabs/cbs_wbs_integration.js"></script>
-    <script type="module" src="js/project_tabs/variation_management.js"></script>
+    <script type="module" src="js/site_modules/cbs_wbs_integration.js"></script>
+    <script type="module" src="js/site_modules/variation_management.js"></script>
     <!-- MAIN APP LOGIC -->
+    <script type="module" src="js/site_modules/global_boq_analysis.js"></script>
+    <script type="module" src="js/boq_automatch_latent.js"></script>
+    <script type="module" src="js/site_modules/email-client.js"></script>
     <script type="module" src="js/site_index.js"></script>
 
     <!-- Bulletin Detail Modal -->
@@ -2870,7 +3862,145 @@
             </div>
         </div>
     </div>
-    
+    <!-- MODALS -->
+    <!-- Material Submittal Modal (New Static Version) -->
+    <div id="material-submittal-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="width: 90%; max-width: 1000px;">
+            <span id="mat-modal-close-btn" class="modal-close-btn">×</span>
+            <h2 id="mat-modal-title">New Material Submittal</h2>
+            <div class="modal-body">
+                <input type="hidden" id="mat-modal-edit-id">
+                <div id="mat-modal-banner"
+                    style="background: #ebf8ff; color: #2b6cb0; padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9em; font-weight: 600; display: none; align-items: center; gap: 8px; border: 1px solid #bee3f8;">
+                </div>
+
+                <!-- PROJECT INFO + REFERENCE (side by side) -->
+                <div class="msf-grid">
+                    <div class="msf-section">
+                        <h4>Project Info</h4>
+                        <div class="msf-row"><label>Client/Owner:</label><span class="auto-val"
+                                id="mat-modal-client-name"></span></div>
+                        <div class="msf-row"><label>Project:</label><span class="auto-val"
+                                id="mat-modal-project-name"></span></div>
+                    </div>
+                    <div class="msf-section" style="background:#f5f3ff; border-color:#ddd6fe;">
+                        <h4 style="color:#5b21b6; border-color:#c4b5fd;">📍 Reference</h4>
+                        <div class="msf-row"><label>Plot:</label><input type="text" id="mat-modal-ref-plot"
+                                placeholder="e.g. Plot 12-A"></div>
+                        <div class="msf-row"><label>Ref. No.:</label><input type="text" id="mat-modal-ref-no"
+                                style="font-weight:bold; color:#5b21b6;"></div>
+                        <div class="msf-row"><label>Date:</label><input type="date" id="mat-modal-ref-date"></div>
+                    </div>
+                </div>
+
+                <!-- SUBMITTAL DETAILS -->
+                <div class="msf-section">
+                    <h4>Submittal Details</h4>
+                    <div class="msf-row"><label>UniFormat Classification:</label>
+                        <select id="mat-modal-category">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                    </div>
+                    <div class="msf-row"><label>Type of Submission:</label>
+                        <select id="mat-modal-type">
+                            <option>Sample</option>
+                            <option>Mockup / Workmanship</option>
+                            <option>Technical Data / Catalog</option>
+                            <option>Compliance Statement</option>
+                        </select>
+                    </div>
+                    <div class="msf-row"><label>Originator of Submittal:</label><input type="text"
+                            id="mat-modal-originator" placeholder="Contractor / Sub name"></div>
+                    <div class="msf-row"><label>Material Division/Section:</label><input type="text"
+                            id="mat-modal-division" placeholder="e.g. Structural, MEP, Finishes"></div>
+                    <div class="msf-row"><label>Specs/BOQ/Drg. Ref.:</label><input type="text" id="mat-modal-rfi"
+                            placeholder="e.g. BOQ-001, DWG-A-101"></div>
+                    <div class="msf-row"><label>Material Specified:</label><input type="text" id="mat-modal-item"
+                            placeholder="Material as per specification"></div>
+                    <div class="msf-row"><label>Material Proposed:</label><input type="text" id="mat-modal-proposed"
+                            placeholder="Material being submitted"></div>
+                    <div class="msf-row"><label>Manufacturer/Supplier:</label><input type="text" id="mat-modal-vendor"
+                            placeholder="Supplier / Manufacturer name"></div>
+                    <div class="msf-row"><label>Vendor Contact:</label><input type="text" id="mat-modal-contact"
+                            placeholder="Phone / Email"></div>
+                    <div class="msf-row"><label>Reason for Alternative:</label><textarea id="mat-modal-reason" rows="2"
+                            placeholder="Why is an alternative proposed?"></textarea></div>
+                    <div class="msf-row"><label>Used Instead of / Replacement of:</label><textarea
+                            id="mat-modal-replacement" rows="2"></textarea></div>
+                    <div class="msf-row"><label>Material Description:</label><textarea id="mat-modal-details" rows="3"
+                            placeholder="Detailed description of the material"></textarea></div>
+                </div>
+
+                <!-- REQUIRED ENCLOSURES / STATUS -->
+                <div class="msf-section">
+                    <h4>Required Enclosures / Status</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-modal-req-lab"> Lab Report Included/Required</label>
+                        <label><input type="checkbox" id="mat-modal-req-trade"> Trade License Included</label>
+                        <label><input type="checkbox" id="mat-modal-req-siteref"> Site Reference</label>
+                    </div>
+                </div>
+
+                <!-- LIST OF ENCLOSURES -->
+                <div class="msf-section">
+                    <h4>List of Enclosures</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-modal-enc-vendor-lit"> Vendor's Technical
+                            Literature</label>
+                        <label><input type="checkbox" id="mat-modal-enc-compliance"> Compliance Statement</label>
+                        <label><input type="checkbox" id="mat-modal-enc-test"> Test Results</label>
+                        <label><input type="checkbox" id="mat-modal-enc-specs"> Copy of Related Specs</label>
+                        <label><input type="checkbox" id="mat-modal-enc-samples"> Samples</label>
+                        <label><input type="checkbox" id="mat-modal-enc-prevprojects"> List of Previous Projects
+                            Done</label>
+                        <label><input type="checkbox" id="mat-modal-enc-others"> Others:</label>
+                        <input type="text" id="mat-modal-enc-others-text" placeholder="Specify..."
+                            style="flex:1; min-width:120px; padding:4px 8px; border:1px solid #ccc; border-radius:4px; font-size:0.88em;">
+                    </div>
+                </div>
+
+                <!-- FILE ATTACHMENTS -->
+                <div class="msf-section">
+                    <h4>Attachments</h4>
+                    <input type="file" id="mat-modal-file-attach" multiple style="margin-bottom: 10px;">
+                    <ul id="mat-modal-file-list" style="margin-top: 5px;"></ul>
+                </div>
+
+                <!-- APPROVALS -->
+                <div class="msf-section" style="background:#f0f8ff; border-color:#bce8f1;">
+                    <h4 style="color:#31708f; border-color:#90caf9;">Approvals Required By</h4>
+                    <div class="msf-checks" id="mat-modal-approvers-group">
+                        <label><input type="checkbox" value="Client" class="mat-approver-cb"> Client</label>
+                        <label><input type="checkbox" value="Arch" class="mat-approver-cb" checked> Architect</label>
+                        <label><input type="checkbox" value="STR" class="mat-approver-cb"> Structural</label>
+                        <label><input type="checkbox" value="MEP" class="mat-approver-cb"> MEP</label>
+                        <label><input type="checkbox" value="Site Eng" class="mat-approver-cb" checked> Site Eng</label>
+                        <label><input type="checkbox" value="DM" class="mat-approver-cb"> DM / Authority</label>
+                    </div>
+                </div>
+
+                <!-- NOTIFICATIONS -->
+                <div id="mat-modal-notifications-section" class="msf-section"
+                    style="background:#fffde7; border-color:#ffe082;">
+                    <h4 style="color:#ff9800; border-color:#ffe082;">Notifications</h4>
+                    <div class="msf-checks">
+                        <label><input type="checkbox" id="mat-modal-send-email"> Send Email Notification</label>
+                    </div>
+                </div>
+
+                <!-- ENGINEER'S COMMENTS -->
+                <div class="msf-section">
+                    <h4>Engineer's Comments</h4>
+                    <textarea id="mat-modal-engineer-comments" rows="3"
+                        style="width:100%; border-radius:4px; border:1px solid #ccc; padding:8px;"
+                        placeholder="Add review notes or comments..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; align-items: center;">
+                <button id="mat-modal-save-btn" class="primary-button">Save Material</button>
+            </div>
+        </div>
+    </div>
     <!-- Letter PDF Preview Modal -->
     <div id="letter-preview-modal" class="modal-overlay" style="display: none;">
         <div class="modal-content" style="width: 80%; max-width: 900px; height: 90vh; display: flex; flex-direction: column;">
@@ -2883,6 +4013,46 @@
             </div>
             <div class="modal-footer" style="padding: 15px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px;">
                 <button id="print-letter-preview-btn" class="primary-button">Print / Save PDF</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- BOQ Import Options Modal -->
+    <div id="boq-import-options-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>Categorize Imported BOQ</h3>
+                <span id="close-boq-import-options-btn" class="close-modal">&times;</span>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p style="font-size: 0.9em; color: #666; margin-bottom: 20px;">Select default categorization for the imported items. You can still edit these individually later.</p>
+                
+                <div class="input-group" style="margin-bottom: 15px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 5px;">Contractor / Sub-Contractor / Supplier</label>
+                    <select id="import-default-contractor" class="form-select" style="width: 100%;">
+                        <option value="">-- No Assignment --</option>
+                    </select>
+                </div>
+                
+                <div class="input-group" style="margin-bottom: 15px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 5px;">Role</label>
+                    <select id="import-default-role" class="form-select" style="width: 100%;">
+                        <option value="">-- No Assignment --</option>
+                        <option value="Main Contractor">Main Contractor</option>
+                        <option value="Subcontractor">Subcontractor</option>
+                        <option value="Supplier">Supplier</option>
+                        <option value="Consortium">Consortium</option>
+                    </select>
+                </div>
+                
+                <div class="input-group" style="margin-bottom: 15px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 5px;">Activity / Trades</label>
+                    <input type="text" id="import-default-activity" class="form-input" placeholder="e.g. Concrete Works, HVAC..." style="width: 100%;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-boq-import-btn" class="secondary-button">Cancel</button>
+                <button id="proceed-boq-import-btn" class="primary-button">Proceed with Import</button>
             </div>
         </div>
     </div>

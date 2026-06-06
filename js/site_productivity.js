@@ -44,8 +44,13 @@ const SiteProductivity = (() => {
         let generatedTasks = [];
 
         // Iterate through all categories and tasks in the productivity data
-        for (const category in PRODUCTIVITY_RATES) {
-            PRODUCTIVITY_RATES[category].forEach(rateInfo => {
+        const RATES = window.PRODUCTIVITY_RATES;
+        if (!RATES) {
+            console.error('PRODUCTIVITY_RATES not loaded yet.');
+            return [];
+        }
+        for (const category in RATES) {
+            RATES[category].forEach(rateInfo => {
                 const quantity = quantities[rateInfo.quantitySource] || 0;
                 let rate = rateInfo.rate;
                 let duration = 1;
@@ -103,3 +108,4 @@ const SiteProductivity = (() => {
     return { generateScheduleFromScope };
 
 })();
+window.SiteProductivity = SiteProductivity;
